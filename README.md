@@ -18,8 +18,9 @@ Required environment variables:
 
 On boot, the server requests `action=load`, receives account rows and the
 `TrangBi` table, then converts them into the in-memory game state. The account
-ID is a unique integer beginning at 1000000001 and also serves as the item
-owner `uid`. New accounts receive the next ID. Item IDs start after the largest
+ID is a compact unique integer beginning at 1 and also serves as the numeric
+item owner `uid`. Existing account IDs are compacted on load, with `TrangBi.uid`
+remapped to match; new accounts receive the next ID. Item IDs start after the largest
 item still present in `TrangBi`; dropped items live only in RAM, so their IDs
 can be reused after a restart if those drops were lost. Every five minutes and
 on shutdown, it snapshots `Account` and persistent `TrangBi` rows to Sheets.

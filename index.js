@@ -14,8 +14,7 @@ const SKILL_PACK = require("./assets/web/skill/skills.json");
 const SKILL_9X = new Set((SKILL_PACK.factions || []).flatMap((f) => Object.entries(f.books || {}).filter(([tier]) => +tier >= 90).flatMap(([, ids]) => ids.map(Number))));
 const LUYEN_NEED = require("./assets/data/luyen-ky-nang.json").ky || {};
 let store, game, timer, saving = Promise.resolve(), stopping = false;
-const ACCOUNT_ID_MIN = 1000000001;
-let nextAccountId = ACCOUNT_ID_MIN - 1;
+let nextAccountId = 0;
 const usedAccountIds = new Set();
 const ITEM_PACK = require("./assets/web/item/items.json");
 const ITEM_TYPE = new Map((ITEM_PACK.items || []).map((item) => [item.k, item.t]));
@@ -221,19 +220,15 @@ function accountsToFiles(accounts) {
   return files;
 }
 
-function normalizeAccountIds(accounts, items = [], highWater = 0) {
-  nextAccountId = Math.max(nextAccountId, ACCOUNT_ID_MIN - 1, Number(highWater) || 0);
-  for (const account of accounts || []) {
-    const id = Number(account.id);
-    if (Number.isSafeInteger(id) && id >= ACCOUNT_ID_MIN) nextAccountId = Math.max(nextAccountId, id);
-  }
+function normalizeAccountIds(accounts, items = []) {
+  // Compact all existing large IDs to 1..N and remap TrangBi.uid in the same pass.
+  nextAccountId = 0;
+  usedAccountIds.clear();
   const uidMap = new Map();
   for (const account of accounts || []) {
     const username = String(account.username || "").trim().toLowerCase();
     const oldUid = String(account.id || username);
-    let id = Number(account.id);
-    if (!Number.isSafeInteger(id) || id < ACCOUNT_ID_MIN || usedAccountIds.has(id)) id = ++nextAccountId;
-    else nextAccountId = Math.max(nextAccountId, id);
+    const id = ++nextAccountId;
     usedAccountIds.add(id);
     account.id = String(id);
     uidMap.set(oldUid, account.id);
@@ -249,7 +244,7 @@ function ensureLiveAccountIds(accounts, D) {
   const current = new Set();
   for (const account of accounts) {
     let id = Number(account.id);
-    if (!Number.isSafeInteger(id) || id < ACCOUNT_ID_MIN || current.has(id)) {
+    if (!Number.isSafeInteger(id) || id < 1 || current.has(id)) {
       id = ++nextAccountId;
       account.id = String(id);
       D.ghiTk(account);
@@ -264,7 +259,7 @@ function itemRowsFromAccounts(accounts) {
   const rows = [];
   const add = (account, h, it, stt) => {
     if (!it || !it.k || !Array.isArray(it.d)) return;
-    rows.push({ id: Number(it.u) || 0, uid: String(account.id), item: ITEM_CODE.get(it.k) || String(it.k), s: Number(it.s) + 1,
+    rows.push({ id: Number(it.u) || 0, uid: Number(account.id), item: ITEM_CODE.get(it.k) || String(it.k), s: Number(it.s) + 1,
       option: `(${it.d.map(([key, value]) => `${ATTR_ID.get(key) ?? key}-${value}`).join(",")})`, stt,
       gia: stt === 4 ? Number(it.gia) || "" : "", time: stt === 4 ? Number(it.time) || "" : "" });
   };
@@ -402,7 +397,7 @@ async function start() {
   console.log('Đang nạp bảng "Account" từ Google Sheets...');
   const loaded = await gas("load");
   const trangBi = Array.isArray(loaded.trangBi) ? loaded.trangBi : [];
-  normalizeAccountIds(loaded.accounts || [], trangBi, loaded.nextAccountId);
+  normalizeAccountIds(loaded.accounts || [], trangBi);
   const itemId = require("./may-chu/item-id");
   itemId.floor(trangBi.filter((x) => Number(x.stt) !== 0).reduce((m, x) => Math.max(m, Number(x.id) || 0), Number(loaded.nextItemId) || 0));
   const ids = new Set();
