@@ -183,16 +183,21 @@ setInterval(() => {
     const u = b._uyThac;
     if (!u) continue;
     const age = t - u.luc, x = u.x + Math.sin(age / 1200) * 105, y = u.y + Math.sin(age / 2400) * 30;
-    const dx = Math.cos(age / 1200), dy = Math.cos(age / 2400) * 0.025;
+    const dx = Math.cos(age / 1200) * (105 / 1200), dy = Math.cos(age / 2400) * (30 / 2400);
     const dir = ((Math.round(Math.atan2(-dx, dy * 2) / (Math.PI / 4)) % 8) + 8) % 8;
     const hit = Math.floor(age / 4200), act = age % 4200 < 650 ? "attack" : "run";
     const m = moc([t, x, y, dir, act, u.hit + hit, 1, act === "attack" ? 1 : 0,
       x - Math.sin(dir * Math.PI / 4) * 55, y + Math.cos(dir * Math.PI / 4) * 28, 1]);
     b.tr.push(m); b.tr = b.tr.slice(-MOC_GIU); b.at = t;
+    // Phát vị trí theo cùng kênh WebSocket gom 50 ms như client thật (vtb); client
+    // cũ nhận vt trực tiếp. Nhịp API 450 ms chỉ làm bản dự phòng, không điều khiển vẽ.
+    const W = require("./ws"), kn = { ten: tk, zone: b.zone, chung: b.chung };
+    W.gomVt(kn, b.name, [m]);
+    if (W.coCu()) W.guiBai(b.zone, { t: "vt", ten: b.name, tr: [m] }, kn, true, (nh) => !nh.vtb);
     const kv = tk + "\u0001" + b.name, v = VT_NV.get(kv);
     if (v) VT_NV.set(kv, { ...v, x, y, at: t, n: (v.n | 0) + 1 });
   }
-}, 100).unref?.();
+}, 50).unref?.();
 
 function chat(tk, b) {
   const oNv = nguyen(b.o, 0, tk.nv.length - 1), h = tk.nv[oNv];
