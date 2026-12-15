@@ -148,6 +148,12 @@ function nhip(tk, b) {
     // chỗ đứng theo nhân vật (viTriNv): mốc MỚI NHẤT của chính nhịp này; n tăng mỗi nhịp — npc-gan.js đếm nhịp sau lời gọi để xác nhận cờ đỏ (soát 13/11)
     { const kv = tk.ten + "\u0001" + h.name, cv = VT_NV.get(kv), z = s.tr[s.tr.length - 1] || (cung ? tr[tr.length - 1] : null);
       if (z) VT_NV.set(kv, { zone: s.zone, x: z[1], y: z[2], at: t, n: ((cv && cv.n) | 0) + 1 }); }
+  } else if (b.ut && cu && cu.oNv === oNv && cu.name === (h && h.name) && cu.tr.length) {
+    // Ủy thác: giữ bản chụp nhân vật cuối cùng trong bãi để người khác vẫn thấy.
+    // Vòng nền bên dưới tiếp tục phát mốc chạy/đánh cho các client cùng bản đồ.
+    const z = cu.tr[cu.tr.length - 1];
+    cu._uyThac = { x: z[1], y: z[2], luc: t, hit: z[5] | 0 };
+    cu.at = t;
   } else ben.delete(tk.ten);
   conLai(t);
   const toi = ben.get(tk.ten);
@@ -156,7 +162,7 @@ function nhip(tk, b) {
   // bh: nhãn bang của người đó (đã dựng ở nhịp của họ) — người đang trong Tống Kim không gửi (bot không có bang, anh chốt C4); bhp (phe bang) chỉ để tính cp, không gửi
   const inView = (x, y) => require("./ws").trongTam({ view: toi && toi.view }, x, y);
   const ai = toi ? [...ben].filter(([k, x]) => { const m = x.tr[x.tr.length - 1]; return k !== tk.ten && x.zone === toi.zone && !x.chung === !toi.chung && m && inView(m[1], m[2]) && VAI().cungCho(k, tk.ten, x.zone); }).flatMap(([k, x]) => {
-    const { at, zone, lead, chung, pt, oNv: _o, bh, bhp: _bp, bid: _bi, bhc, ...r } = x, g = GD().co(k), tkp = TKM().pheCua(k, x.zone), cp = pheNay(k, x, tkp);
+    const { at, zone, lead, chung, pt, oNv: _o, _uyThac, bh, bhp: _bp, bid: _bi, bhc, ...r } = x, g = GD().co(k), tkp = TKM().pheCua(k, x.zone), cp = pheNay(k, x, tkp);
     // bhc: mã chức của người đó (màu chức vụ ở dòng bang — mẫu 4, anh 14/11)
     return [{ ...r, cp, ...(bh && tkp == null ? { bh, ...(bhc ? { bhc } : {}) } : {}), ...(TD().coMo(k) ? { co: 1 } : {}), ...(g ? { gd: g } : {}) }, ...(pt || []).filter((c) => { const m = c.tr[c.tr.length - 1]; return m && inView(m[1], m[2]); }).map(({ i, ...c }) => ({ ...c, cp, hp: 100, mp: 100, pt: 1, chu: x.name }))];
   }) : [];
@@ -168,6 +174,25 @@ function nhip(tk, b) {
   const moi = b.tin == null || b.tin > tinId ? tin.filter(thay).slice(-TIN_DAU) : tin.filter((m) => m.id > b.tin && thay(m));
   return { ai, cp: toi ? pheNay(tk.ten, toi) : 0, tin: moi.map(({ id, ch, name, text, qt, it }) => ({ id, ch, name, text, ...(qt ? { qt } : {}), ...(it ? { it } : {}) })), tinId };
 }
+
+// Nhân vật ủy thác không còn client gửi mốc vị trí. Cho avatar chạy qua lại gần
+// vị trí cuối và thỉnh thoảng đánh; người cùng bãi nhận các mốc này như người chơi.
+setInterval(() => {
+  const t = Date.now();
+  for (const [tk, b] of ben) {
+    const u = b._uyThac;
+    if (!u) continue;
+    const age = t - u.luc, x = u.x + Math.sin(age / 1200) * 105, y = u.y + Math.sin(age / 2400) * 30;
+    const dx = Math.cos(age / 1200), dy = Math.cos(age / 2400) * 0.025;
+    const dir = ((Math.round(Math.atan2(-dx, dy * 2) / (Math.PI / 4)) % 8) + 8) % 8;
+    const hit = Math.floor(age / 4200), act = age % 4200 < 650 ? "attack" : "run";
+    const m = moc([t, x, y, dir, act, u.hit + hit, 1, act === "attack" ? 1 : 0,
+      x - Math.sin(dir * Math.PI / 4) * 55, y + Math.cos(dir * Math.PI / 4) * 28, 1]);
+    b.tr.push(m); b.tr = b.tr.slice(-MOC_GIU); b.at = t;
+    const kv = tk + "\u0001" + b.name, v = VT_NV.get(kv);
+    if (v) VT_NV.set(kv, { ...v, x, y, at: t, n: (v.n | 0) + 1 });
+  }
+}, 100).unref?.();
 
 function chat(tk, b) {
   const oNv = nguyen(b.o, 0, tk.nv.length - 1), h = tk.nv[oNv];
@@ -223,6 +248,16 @@ function dangChoi(tk) {
   const b = ben.get(tk); if (!b || Date.now() - b.at > BEN_MS) return null;
   const m = b.tr[b.tr.length - 1];
   return { name: b.name, lvl: b.lvl, fac: b.fac, zone: b.zone, chung: b.chung ? 1 : 0, lead: b.lead || 1, x: m ? m[1] : 0, y: m ? m[2] : 0, hp: b.hp ?? 100, mp: b.mp ?? 100, o: b.oNv };
+}
+function uyThacChap(tk) {
+  const b = ben.get(tk); if (!b || !b.tr.length) return null;
+  const { at, _uyThac, pt, ...a } = b;
+  return { ...a, pt: [], tr: b.tr.slice(-MOC_GIU).map((m) => [...m]) };
+}
+function uyThacKhoiPhuc(tk, a) {
+  if (!a || !Array.isArray(a.tr) || !a.tr.length || ben.has(tk)) return;
+  const tr = a.tr.slice(-MOC_GIU).map((m) => moc(m)), z = tr[tr.length - 1], t = Date.now();
+  ben.set(tk, { ...a, tr, pt: [], at: t, _uyThac: { x: z[1], y: z[2], luc: t, hit: z[5] | 0 } });
 }
 // Vị trí qua kênh tức thời (anh 01/11 khuya: "mọi người thao tác bị khựng, không tự nhiên như Võ Lâm VNG"): trước mốc của người khác chỉ tới qua
 // nhịp — chờ nhịp gửi của họ (0–0,5 giây) rồi chờ nhịp hỏi của mình (0–0,5 giây), tới lúc nhanh lúc chậm -> người khác đứng khựng rồi nhảy. Nay
@@ -295,4 +330,4 @@ setInterval(() => { const t = Date.now(); for (const [k, v] of VT_NV) if (t - v.
 // mã bang của nhân vật đang chơi ở tài khoản tk (dựng ở nhịp của chính người đó — BH.nhan) | null — khu vực bang (khu-bang.js cungBan), O(1)
 function bangCua(tk) { const b = ben.get(tk); return b && b.bid != null ? b.bid : null; }
 
-module.exports = { nhip, chat, thongBao, thongBaoBai, thongBaoTk, thongBaoBang, thongBaoDoi, dangChoi, viTriNv, timTen, dsDangChoi, roi, bangCua };
+module.exports = { nhip, chat, thongBao, thongBaoBai, thongBaoTk, thongBaoBang, thongBaoDoi, dangChoi, uyThacChap, uyThacKhoiPhuc, viTriNv, timTen, dsDangChoi, roi, bangCua };

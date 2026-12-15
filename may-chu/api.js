@@ -352,6 +352,8 @@ setInterval(() => {
     if (!U || !U.chay) continue;
     online.set(tk.ten, t);
     try {
+      if (U.actor && !TG.dangChoi(tk.ten)) TG.uyThacKhoiPhuc(tk.ten, U.actor);
+      TD.giuOnline(tk.ten);
       const kq = DO.uyThacVe(h);
       if (kq) doi = true;
       if (!U.on) { U.chay = 0; doi = true; }
@@ -482,7 +484,7 @@ function nhip(res, tk, b, trang) {
   if (h && b.bai != null) { ket.dat = DO.datBai(key, b.bai); ket.nv = nvCua(h); } // vào bãi: gửi kèm nhiệm vụ (bảng nhiệm vụ góc trái — đếm trong ngày mới nhất)
   // ủy thác: vừa vắng mặt lúc đang tự đánh -> cày thay khoảng vắng (trước quái của nhịp này)
   let ghi = false;
-  if (h && b.s && h.uyThac && h.uyThac.chay) { h.uyThac.chay = 0; ghi = true; } // vào chơi lại: dừng mô phỏng nền
+  if (h && b.s && h.uyThac && h.uyThac.chay) { h.uyThac.chay = 0; delete h.uyThac.actor; ghi = true; } // vào chơi lại: dừng mô phỏng nền
   const ut = h ? DO.uyThacVe(h) : null;
   if (ut) {
     const { bao, ...kq } = ut; ket.uyThac = kq; ket.tui = tuiCua(h); ket.nv = nvCua(h); ghi = true;
@@ -581,7 +583,10 @@ function nhip(res, tk, b, trang) {
     const phk = PHO.nhanThuong(h, tk.ten, key, !!tk.admin);
     if (phk) { ket.phKq = phk; ket.nv = nvCua(h); ghi = true; }
     if (DO.uyThacDo(h, key, s, (ket.kq ? ket.kq.n : 0) + (qk ? qk.n : 0), tk.ten)) ghi = true; // bản quái chung: con mình nhận trọn cũng tính tốc độ giết; tk.ten: tăng ích tổ đội thì không đo
-    if (b.ut && h.uyThac && h.uyThac.on) { h.uyThac.chay = 1; h.uyThac.lan = Date.now(); online.set(tk.ten, Date.now()); ghi = true; }
+    if (b.ut && h.uyThac && h.uyThac.on) {
+      h.uyThac.chay = 1; h.uyThac.lan = Date.now(); h.uyThac.actor = TG.uyThacChap(tk.ten);
+      online.set(tk.ten, Date.now()); ghi = true;
+    }
     { const nq = (ket.kq ? ket.kq.nBh | 0 : 0) + (qk ? qk.nBh | 0 : 0) + (ut ? ut.quai | 0 : 0); if (nq > 0) try { BH.quai(tk.ten, o, h.name, nq); } catch (e) { console.error("Bang hội — quái:", e.message); } } // bang hội đợt 2: 500 con = 10 giá trị, trần 80 / ngày chung ủy thác
     // luyện kỹ năng (anh 29/10 — do.js luyenDon / luyenKn): đòn trúng của chiêu luyện (trình duyệt đếm) + chiêu 120 theo kinh nghiệm vừa nhận (giết
     // quái / đội chia) -> ket.luyen = độ luyện + cấp các chiêu luyện, ket.luyenLen = [[mã, cấp cũ, cấp mới]]

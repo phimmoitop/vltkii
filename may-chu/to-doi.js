@@ -88,6 +88,8 @@ function cua(tk) {
     moi, ...(b ? { bao: b } : {}),
   };
 }
+// Nhân vật ủy thác vẫn online do máy chủ điều khiển; giữ slot của họ trong đội.
+function giuOnline(tk) { if (cuaTk.has(tk)) thay.set(tk, Date.now()); }
 
 function lam(tk, b) {
   const t = Date.now(); thay.set(tk, t); don(t);
@@ -222,4 +224,4 @@ WS.nhan("buaDoi", (kn, m) => {
 });
 
 // raDoi(tk, câu) — ra khỏi đội như "roi" (đội trưởng ra: giải tán); Tống Kim (may-chu/tong-kim.js): vào trận thì rời tổ đội
-module.exports = { lam, cua, idCua, thanhVien, coMo, raDoi };
+module.exports = { lam, cua, idCua, thanhVien, coMo, raDoi, giuOnline };
