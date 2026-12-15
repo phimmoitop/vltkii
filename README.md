@@ -42,6 +42,9 @@ attribute-id/value pairs and syncs items in the bag, equipped slots, vaults,
 and market stalls. Market rows retain their price and listing timestamp. Ground
 drops remain in RAM and are omitted from Sheets. See `../apps-script/README.md`
 for the status values and item details that are not in these eight columns.
+`TrangBi.item` stores the compact sample key `type-id` (for example `1-16`);
+legacy keys such as `meleeweapon:16` remain readable and are rewritten in the
+compact format on the next snapshot.
 
 Apps Script is a separate Google deployment. Its source is at
 `../apps-script/Code.gs` in the workspace and is intentionally not copied to

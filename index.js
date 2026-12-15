@@ -22,6 +22,10 @@ const ITEM_TYPE = new Map((ITEM_PACK.items || []).map((item) => [item.k, item.t]
 const ITEM_LEVEL = new Map((ITEM_PACK.items || []).map((item) => [item.k, item.lv || 1]));
 const ITEM_SIZE = new Map((ITEM_PACK.items || []).map((item) => [item.k, item.c || [1, 1]]));
 const ITEM_LOOK = new Map((ITEM_PACK.items || []).filter((item) => item.g && item.id != null).map((item) => [item.k, [item.g, item.id]]));
+// Mã lưu gọn trong TrangBi.item: type-id (type = item-pack type + 1), ví dụ meleeweapon:16 -> 1-16.
+// Vẫn nhận khóa cũ để dữ liệu hiện có tự chuyển sang mã gọn ở lần snapshot tiếp theo.
+const ITEM_CODE = new Map((ITEM_PACK.items || []).map((item) => [item.k, `${Number(item.t) + 1}-${item.k.slice(item.k.lastIndexOf(":") + 1)}`]));
+const ITEM_KEY = new Map([...ITEM_CODE].map(([key, code]) => [code, key]));
 const ITEM_SLOT = { 0: "Weapon", 1: "Weapon", 2: "Cloth", 3: "Ring1", 4: "Necklace", 5: "Shoes", 6: "Sash", 7: "Cap", 8: "Bangle", 9: "Pendant", 10: "Horse" };
 const ATTRS = require("./assets/data/attr.json").attrs || [];
 const ATTR_ID = new Map(ATTRS.map((a) => [a.key, a.id]));
@@ -260,7 +264,7 @@ function itemRowsFromAccounts(accounts) {
   const rows = [];
   const add = (account, h, it, stt) => {
     if (!it || !it.k || !Array.isArray(it.d)) return;
-    rows.push({ id: Number(it.u) || 0, uid: String(account.id), item: String(it.k), s: Number(it.s) + 1,
+    rows.push({ id: Number(it.u) || 0, uid: String(account.id), item: ITEM_CODE.get(it.k) || String(it.k), s: Number(it.s) + 1,
       option: `(${it.d.map(([key, value]) => `${ATTR_ID.get(key) ?? key}-${value}`).join(",")})`, stt,
       gia: stt === 4 ? Number(it.gia) || "" : "", time: stt === 4 ? Number(it.time) || "" : "" });
   };
@@ -285,7 +289,7 @@ function restoreTrangBi(accounts, rows) {
     if (stt === 0) continue;
     if (!h) throw new Error(`TrangBi ${row.id}: không tìm thấy nhân vật cho uid ${uid || "(trống)"}`);
     if (!Number.isSafeInteger(id) || id < 1 || seen.has(id)) throw new Error(`TrangBi có id không hợp lệ hoặc bị trùng: ${row.id}`);
-    const k = String(row.item || ""), type = ITEM_TYPE.get(k);
+    const savedItem = String(row.item || ""), k = ITEM_KEY.get(savedItem) || savedItem, type = ITEM_TYPE.get(k);
     if (type == null) throw new Error(`TrangBi ${id}: không nhận diện được mã vật phẩm ${k || "(trống)"}`);
     if (![1, 2, 3, 4, 10, 11, 12, 13].includes(stt)) throw new Error(`TrangBi ${id}: trạng thái ${stt} không hợp lệ`);
     const text = String(row.option || "").trim().replace(/^\(|\)$/g, "");
