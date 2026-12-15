@@ -16,6 +16,7 @@ const tai = new Map();   // địa chỉ -> { t0, ds: Set<đường dẫn> }
 
 const diaChi = (req) => req.headers["cf-connecting-ip"] || (req.socket && req.socket.remoteAddress) || "?";
 const hostCua = (u) => { try { return new URL(u).host.toLowerCase(); } catch { return null; } };
+const mienChoPhep = () => new Set(["cp.ssplay.top", ...String(process.env.VL_WS_ORIGIN_ALLOW || "").split(",").map((x) => hostCua(x.trim()) || x.trim().toLowerCase()).filter(Boolean)]);
 function bao1Lan(khoa, cau, them) {
   const t = Date.now(), c = daBao.get(khoa);
   if (c && t - c < GIO) return;
@@ -30,9 +31,11 @@ const minhCua = (h) => new Set([h.host, h["x-forwarded-host"]].filter(Boolean).m
 // tên miền ngoài đang dùng tài nguyên của mình qua yêu cầu này | null
 function ngoaiCua(req) {
   const h = req.headers, minh = minhCua(h);
+  const choPhep = mienChoPhep();
   const site = String(h["sec-fetch-site"] || "").toLowerCase();
   const goc = h.origin ? (h.origin === "null" ? "(origin null)" : hostCua(h.origin)) : null;
   const ref = h.referer ? hostCua(h.referer) : null;
+  if ((goc && choPhep.has(goc)) || (ref && choPhep.has(ref))) return null;
   if (site === "cross-site" || site === "same-site") return ref || goc || "(không rõ)";
   if (goc && !minh.has(goc)) return goc;
   if (ref && !minh.has(ref)) return ref;
@@ -53,8 +56,8 @@ function wsNgoai(req) {
   const goc = req.headers.origin;
   if (!goc) return null; // trình duyệt luôn gắn Origin cho kênh tức thời; không có = công cụ ngoài trình duyệt (vẫn phải có phiên)
   const g = goc === "null" ? "(origin null)" : hostCua(goc);
-  const choPhep = String(process.env.VL_WS_ORIGIN_ALLOW || "").split(",").map((x) => hostCua(x.trim()) || x.trim().toLowerCase()).filter(Boolean);
-  if (g && choPhep.includes(g)) return null;
+  const choPhep = mienChoPhep();
+  if (g && choPhep.has(g)) return null;
   if (g && minhCua(req.headers).has(g)) return null;
   bao1Lan("ngoai|" + g, `Chặn trang ngoài mở kênh tức thời: ${g}`, { ip: diaChi(req) });
   return g;

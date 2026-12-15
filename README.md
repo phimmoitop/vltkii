@@ -10,8 +10,9 @@ Required environment variables:
 - `GOOGLE_APPS_SCRIPT_TOKEN`: secret shared with Apps Script Script Property
   `VLTK_TOKEN`.
 - `VL_DANG_KY=0`: disable public account registration; registration is open by default.
-- `VL_WS_ORIGIN_ALLOW`: comma-separated allowed browser origins if the client
-  is hosted on a different domain from the Render service.
+- `VL_WS_ORIGIN_ALLOW`: optional comma-separated additional browser origins if
+  the client is hosted on a different domain from the Render service. The
+  server allows `cp.ssplay.top` by default.
 
 ## Data lifecycle
 
