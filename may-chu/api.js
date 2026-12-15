@@ -341,6 +341,27 @@ function soOnline() {
   for (const [k, at] of online) if (t - at < ONLINE_MS) n++; else online.delete(k);
   return n;
 }
+// Ủy thác chạy ở máy chủ sau khi người chơi rời giao diện. Mỗi nhịp nền dùng cùng
+// bộ mô phỏng chiến đấu/nhặt đồ và giới hạn giờ; tài khoản vẫn được tính online.
+// Trạng thái lưu trong nhân vật nên được tiếp tục sau khi tiến trình khởi động lại.
+let uyThacLuuLuc = 0;
+setInterval(() => {
+  const t = Date.now(); let doi = false;
+  for (const tk of D.dsTk()) for (const h of tk.nv || []) {
+    const U = h && h.uyThac;
+    if (!U || !U.chay) continue;
+    online.set(tk.ten, t);
+    try {
+      const kq = DO.uyThacVe(h);
+      if (kq) doi = true;
+      if (!U.on) { U.chay = 0; doi = true; }
+    } catch (e) { console.error("Ủy thác nền:", tk.ten, h.name, e.message); }
+  }
+  if (doi || t - uyThacLuuLuc >= 30000) {
+    for (const tk of D.dsTk()) if ((tk.nv || []).some((h) => h && h.uyThac && h.uyThac.chay)) D.ghiTk(tk);
+    uyThacLuuLuc = t;
+  }
+}, 10000).unref?.();
 // tên nhân vật cấm (anh 10/11: "cấm ng chơi đặt tên nv có chữ GM, ADMIN, cấm đặt từ tục tiễu: Địt, đụ, lồn, cặc, địt mẹ, đụ mẹ, vv") — danh sách ở
 // cau-hinh.json tenCam (thêm từ không cần sửa mã): chua = có trong tên (bỏ dấu cách / chấm / gạch), tu = đúng 1 từ của tên, dauCuoi = đầu hoặc cuối
 // 1 từ ("GMHuy", "Huy_GM" — "Sigma" vẫn đặt được). Từ có dấu so với tên giữ dấu; từ không dấu so với tên bỏ dấu + đổi số giống chữ (Adm1n, L0n).
@@ -461,6 +482,7 @@ function nhip(res, tk, b, trang) {
   if (h && b.bai != null) { ket.dat = DO.datBai(key, b.bai); ket.nv = nvCua(h); } // vào bãi: gửi kèm nhiệm vụ (bảng nhiệm vụ góc trái — đếm trong ngày mới nhất)
   // ủy thác: vừa vắng mặt lúc đang tự đánh -> cày thay khoảng vắng (trước quái của nhịp này)
   let ghi = false;
+  if (h && b.s && h.uyThac && h.uyThac.chay) { h.uyThac.chay = 0; ghi = true; } // vào chơi lại: dừng mô phỏng nền
   const ut = h ? DO.uyThacVe(h) : null;
   if (ut) {
     const { bao, ...kq } = ut; ket.uyThac = kq; ket.tui = tuiCua(h); ket.nv = nvCua(h); ghi = true;
@@ -559,6 +581,7 @@ function nhip(res, tk, b, trang) {
     const phk = PHO.nhanThuong(h, tk.ten, key, !!tk.admin);
     if (phk) { ket.phKq = phk; ket.nv = nvCua(h); ghi = true; }
     if (DO.uyThacDo(h, key, s, (ket.kq ? ket.kq.n : 0) + (qk ? qk.n : 0), tk.ten)) ghi = true; // bản quái chung: con mình nhận trọn cũng tính tốc độ giết; tk.ten: tăng ích tổ đội thì không đo
+    if (b.ut && h.uyThac && h.uyThac.on) { h.uyThac.chay = 1; h.uyThac.lan = Date.now(); online.set(tk.ten, Date.now()); ghi = true; }
     { const nq = (ket.kq ? ket.kq.nBh | 0 : 0) + (qk ? qk.nBh | 0 : 0) + (ut ? ut.quai | 0 : 0); if (nq > 0) try { BH.quai(tk.ten, o, h.name, nq); } catch (e) { console.error("Bang hội — quái:", e.message); } } // bang hội đợt 2: 500 con = 10 giá trị, trần 80 / ngày chung ủy thác
     // luyện kỹ năng (anh 29/10 — do.js luyenDon / luyenKn): đòn trúng của chiêu luyện (trình duyệt đếm) + chiêu 120 theo kinh nghiệm vừa nhận (giết
     // quái / đội chia) -> ket.luyen = độ luyện + cấp các chiêu luyện, ket.luyenLen = [[mã, cấp cũ, cấp mới]]
