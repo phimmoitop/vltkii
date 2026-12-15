@@ -182,12 +182,23 @@ setInterval(() => {
   for (const [tk, b] of ben) {
     const u = b._uyThac;
     if (!u) continue;
-    const age = t - u.luc, x = u.x + Math.sin(age / 1200) * 105, y = u.y + Math.sin(age / 2400) * 30;
-    const dx = Math.cos(age / 1200) * (105 / 1200), dy = Math.cos(age / 2400) * (30 / 2400);
-    const dir = ((Math.round(Math.atan2(-dx, dy * 2) / (Math.PI / 4)) % 8) + 8) % 8;
-    const hit = Math.floor(age / 4200), act = age % 4200 < 650 ? "attack" : "run";
-    const m = moc([t, x, y, dir, act, u.hit + hit, 1, act === "attack" ? 1 : 0,
-      x - Math.sin(dir * Math.PI / 4) * 55, y + Math.cos(dir * Math.PI / 4) * 28, 1]);
+    const age = t - u.luc, lap = Math.floor(age / 8000), pha = age % 8000, run = 1400;
+    const ease = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    let dir, x, act, strikes = 0;
+    if (pha < run) { // chạy tới điểm kế tiếp, giảm tốc êm ở cuối đoạn
+      const from = lap === 0 ? 0 : -100, to = 100, q = ease(pha / run);
+      x = u.x + from + (to - from) * q; dir = 6; act = "run";
+    } else if (pha < 4000) { // đứng tại điểm đánh, giữ động tác ổn định
+      x = u.x + 100; dir = 6; act = "attack"; strikes = 1 + Math.floor((pha - run) / 850);
+    } else if (pha < 5400) {
+      const q = ease((pha - 4000) / run);
+      x = u.x + 100 - 200 * q; dx = -200; dir = 2; act = "run";
+    } else {
+      x = u.x - 100; dir = 2; act = "attack"; strikes = 4 + Math.floor((pha - 5400) / 850);
+    }
+    const y = u.y, hit = u.hit + lap * 6 + strikes;
+    const m = moc([t, x, y, dir, act, hit, 1, act === "attack" ? 1 : 0,
+      x + (dir === 6 ? 55 : -55), y, 1]);
     b.tr.push(m); b.tr = b.tr.slice(-MOC_GIU); b.at = t;
     // Phát vị trí theo cùng kênh WebSocket gom 50 ms như client thật (vtb); client
     // cũ nhận vt trực tiếp. Nhịp API 450 ms chỉ làm bản dự phòng, không điều khiển vẽ.
