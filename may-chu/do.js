@@ -1636,7 +1636,7 @@ function lam(h, b, key, tk) { // tk: tài khoản (api.js /api/do) — việc đ
     case "mua": { // b.k = món bày ở cửa hàng (thuốc / Thổ Địa Phù / đồ trắng Tạp hóa), b.n = số lượng
       const x = BY.get(String(b.k)), n = b.n | 0;
       // trong trận Tống Kim (Quân y hậu doanh): thuốc Tống Kim nửa giá, rời trận / hết trận tự mất (anh 12/11 — CAU_TK)
-      if (x && x.thuoc) { const gia = GIA_THUOC[x.k]; if (!Number.isSafeInteger(gia) || !HANG.has(x.k)) loi("Cửa hàng không bán món này"); const tk = TKM().trongTran(key), g1 = tk ? TKM().giaThuocTk(gia) : gia; muaThuoc(h, x, n, tk ? g1 : gia); return { msg: `Mua ${n} ${x.n}${tk ? " (thuốc Tống Kim — rời trận tự mất)" : ""}: -${tien(g1 * n)}` }; }
+      if (x && x.thuoc) { const gia = GIA_THUOC[x.k]; if (!Number.isSafeInteger(gia) || !HANG.has(x.k)) loi("Cửa hàng không bán món này"); const tk = TKM().trongTran(key), g1 = tk ? TKM().giaThuocTk(gia) : gia; muaThuoc(h, x, n, tk ? g1 : 0); return { msg: `Mua ${n} ${x.n}${tk ? " (thuốc Tống Kim — rời trận tự mất)" : ""}: -${tien(g1 * n)}` }; }
       const g = HANG_VP.get(String(b.k));
       if (!x || !g) loi("Cửa hàng không bán món này");
       if (x.phu) { muaChong(h, x, g.gia, n); return { msg: `Mua ${n} ${x.n}: -${tien(g.gia * n)}` }; }
