@@ -2338,10 +2338,10 @@
     "moiGiay": 2
   },
   "thuoc": {
-    "chongToiDa": 60,
+    "chongToiDa": 9007199254740991,
     "muaToiDa": 60,
     "banLai": 0.5,
-    "mangToiDa": 60,
+    "mangToiDa": 9007199254740991,
     "chongRieng": {
       "ms:196": 9999,
       "ms:399": 9999,
@@ -2361,9 +2361,9 @@
       "ms:217": 10,
       "townportal:1": 9007199254740991
     },
-    "chongV": 4
+    "chongV": 5
   },
-  "_thuoc": "thuốc (anh chốt 25/10): 1 ô xếp chồng tối đa chongToiDa bình; mỗi lần mua tối đa muaToiDa bình (mọi loại); bán lại cho NPC = giá mua × banLai mỗi bình; mang trong túi tối đa mangToiDa bình TỔNG mọi loại (anh 25/10: vd 30 máu + 30 nội lực) — mua / nhặt / Trợ Thủ mua đều không vượt. Giá mua + tác dụng: assets/data/thuoc.json (giá client). chongRieng: món xếp chồng tới số riêng thay cho chongToiDa (anh 02/11: Mật đồ thần bí ms:196 tối đa 9999; khuya: Sát Thủ lệnh ms:399:* / Sát thủ giản ms:400:* tối đa 9999 — khóa kết thúc * = mọi món có khóa bắt đầu như vậy; anh 06/11 Tống Kim như client: Nhạc Vương Hồn Thạch qk:507, các hoàn Tống Kim, Chiến cổ, Lệnh Bài 50, Càn Khôn Tạo Hóa Đan 10)",
+  "_thuoc": "thuốc (anh chốt 25/10): vật phẩm xếp chồng và thuốc mang trong túi không giới hạn số lượng; mỗi lần mua thuốc tối đa muaToiDa bình; bán lại cho NPC = giá mua × banLai mỗi bình. Giá mua + tác dụng: assets/data/thuoc.json (giá client). chongRieng: món xếp chồng tới số riêng thay cho chongToiDa (anh 02/11: Mật đồ thần bí ms:196 tối đa 9999; khuya: Sát Thủ lệnh ms:399:* / Sát thủ giản ms:400:* tối đa 9999 — khóa kết thúc * = mọi món có khóa bắt đầu như vậy; anh 06/11 Tống Kim như client: Nhạc Vương Hồn Thạch qk:507, các hoàn Tống Kim, Chiến cổ, Lệnh Bài 50, Càn Khôn Tạo Hóa Đan 10)",
   "trenDat": {
     "giay": 133,
     "toiDa": 100

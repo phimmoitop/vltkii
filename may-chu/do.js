@@ -99,11 +99,8 @@ const BUA = KTC.bua && KTC.bua.mon ? KTC.bua : { hieu: {}, mon: {} }, BUA_MON = 
 const laLeBao = (it) => (((it && BY.get(it.k)) || {}).dung || {}).loai === "leBao";
 // món đếm theo n, xếp chồng tới thuoc.chongToiDa — trừ món ghi kc (không xếp chồng; Sát Thủ lệnh / giản xếp chồng từ 02/11 khuya)
 const xepChong = (it) => laThuoc(it) || laPhu(it) || (laKtc(it) && !laLeBao(it) && !(BY.get(it.k) || {}).kc);
-// 1 chồng tối đa bao nhiêu món: thuoc.chongRieng của món đó (anh 02/11: Mật đồ thần bí tới 9999; khuya: Sát Thủ lệnh / giản — khóa kết thúc "*"
-// = mọi món có khóa bắt đầu như vậy), không có thì thuoc.chongToiDa
-const CHONG_RIENG = TC.chongRieng || {}, CHONG_DAU = Object.entries(CHONG_RIENG).filter(([k]) => k.endsWith("*")).map(([k, v]) => [k.slice(0, -1), +v]);
-const chongRieng = (k) => +CHONG_RIENG[k] || (CHONG_DAU.find(([d]) => String(k).startsWith(d)) || [])[1] || 0;
-const chongMax = (k) => chongRieng(k) || TC.chongToiDa;
+// Vật phẩm xếp chồng dùng giới hạn số nguyên an toàn của JavaScript, về thực tế là không giới hạn.
+const chongMax = () => Number.MAX_SAFE_INTEGER;
 // Khóa bảo hiểm (anh 05/11: "các item nhận thưởng từ level và online thì đều sẽ ở trong trạng thái khóa bảo hiểm vĩnh viễn, không giao dịch
 // được"): it.kbh = KBH_VV (2) — khóa bảo hiểm vĩnh viễn (client G_ITEM_BIND_STATE2, engine LOCK_STATE_FOREVER). Như engine: không giao dịch,
 // không bày bán (giá bày bán 0), không vứt ra đất (ServerThrowAwayItem); chỉ xếp chồng với món cùng trạng thái khóa (KItemList gộp chồng so
@@ -753,7 +750,8 @@ function chuan(h) {
       // Kim Tê (anh 31/10): con = điểm độ bền còn của viên đang dùng (chưa dùng: đủ dung.ben), các viên khác trong chồng còn đủ
       const kt = x.dung && x.dung.loai === "kimTe" && o.con != null ? { con: clamp(Math.floor(+o.con) || 0, 1, x.dung.ben) } : {};
       // het: món có hạn (Huân công bài Tống Kim — hết hạn 24:00 ngày hôm sau, anh 06/11): giữ hạn, quá hạn thì biến mất (trên)
-      return { u, k: o.k, n: clamp((o.n | 0) || 1, 1, chongMax(o.k)), ...kt, ...(o.het ? { het: +o.het } : {}), ...kb, ...at };
+      const so = Number(o.n), n = Number.isSafeInteger(so) && so > 0 ? so : 1;
+      return { u, k: o.k, n: clamp(n, 1, chongMax(o.k)), ...kt, ...(o.het ? { het: +o.het } : {}), ...kb, ...at };
     }
     // ngũ hành: mọi trang bị (ngựa: hệ cố định của bảng client); món cũ chưa có -> gieo
     const fixed = (GOC[o.k] || {}).series ?? (x.t === 10 && x.s >= 0 ? x.s : null);
@@ -805,10 +803,8 @@ function chuan(h) {
     for (const it of L.filter((o) => o.x == null)) vaoO(R, it);
     h.tuiTM = R;
   }
-  // món có chồng riêng (thuoc.chongRieng — anh 02/11: Mật đồ thần bí tới 9999; khuya: Sát Thủ lệnh / giản): dồn các chồng sẵn có 1 lần — túi,
-  // rương, rương mở rộng, túi tử mẫu (chongV 2; bản 1 chỉ dồn túi), sau đó tự tách ra vẫn giữ nguyên
-  // chongV 3 (anh 09/11 "sát thủ lệnh đang bị phân hóa cấp độ, thành ra rất chật rương"): Sát Thủ lệnh mọi cấp, mọi hệ đã đổi về 1 khóa ms:399 (doi) -> dồn lại 1 lần
-  if ((h.chongV | 0) < (TC.chongV | 0 || 4)) { for (const L of [h.bag, h.ruong, ...(h.ruongPhu || []), ...(h.tuiTM ? [h.tuiTM] : [])]) for (const k of new Set(L.map((o) => o.k))) if (chongRieng(k)) donChongL(L, k); h.chongV = TC.chongV | 0 || 4; }
+  // Dồn các chồng trùng nhau một lần sau khi thay giới hạn stack (túi, rương, rương mở rộng, túi tử mẫu).
+  if ((h.chongV | 0) < (TC.chongV | 0 || 5)) { for (const L of [h.bag, h.ruong, ...(h.ruongPhu || []), ...(h.tuiTM ? [h.tuiTM] : [])]) for (const k of new Set(L.map((o) => o.k))) if (xepChong({ k })) donChongL(L, k); h.chongV = TC.chongV | 0 || 5; }
   if (moKhoa.length) h.kbhMoTin = [...(Array.isArray(h.kbhMoTin) ? h.kbhMoTin : []), ...moKhoa].slice(-20); // nhịp (api.js) báo + gửi túi mới rồi xóa
   const ngMoi = !h.ngV; h.ngV = 1; // nguồn gốc món: đã gắn "cu" cho đồ có từ trước
   return ngMoi || JSON.stringify([h.bag, h.equip, h.looks, h.uN, h.ruong, h.tienRuong, h.ruongPhu, h.books, h.sachV, h.tuiTM, h.chongV]) !== truoc;
@@ -862,7 +858,7 @@ function nhat(h, key, ds) {
       donChong(h, v.it.k);
       bo(); kq.nhan.push({ g: v.g, n: tenMon(v.it), d: 0, sl: v.it.n || 1, db: 1 }); continue;
     }
-    // thuốc: mang tối đa MANG() bình mọi loại — đủ rồi thì nằm lại, nhặt được 1 phần thì phần còn lại nằm lại. Dồn vào chồng cùng loại có sẵn
+    // Thuốc xếp vào chồng cùng loại có sẵn; giới hạn mang thuốc hiện không áp dụng.
     // (anh 28/10 "cho cộng dồn, nhặt xong tự động dồn" — bản trước mỗi bình nhặt lên 1 ô mới)
     if (laThuoc(v.it)) {
       const con = MANG() - soThuoc(h), n0 = v.it.n || 1, lay = Math.min(con, n0);
@@ -1457,7 +1453,7 @@ function lam(h, b, key, tk) { // tk: tài khoản (api.js /api/do) — việc đ
     case "cat": {
       if (!it) loi("Không có món này trong túi");
       if (it.tk) loi(CAU_TK);
-      if (b.r === "tm" && laThuoc(it)) loi(TM_THUOC); // anh 16/11: túi tử mẫu (mở ở đâu cũng được) không chở thuốc — luật mang tối đa MANG() bình
+      if (b.r === "tm" && laThuoc(it)) loi(TM_THUOC); // Túi Tử Mẫu không cất thuốc.
       chuyen(h, h.bag, ruongSo(h, b.r), it, bx, by);
       return {};
     }
@@ -1892,7 +1888,7 @@ function xepLuoi(C, ds) {
   for (const G of nhom.values()) {
     if (G.length < 2) continue;
     G.sort((a, b) => a.u - b.u);
-    const mx = chongMax(G[0].k); let con = G.reduce((t, o) => t + (o.n | 0), 0);
+    const mx = chongMax(G[0].k); let con = G.reduce((t, o) => t + (Number.isSafeInteger(Number(o.n)) ? Number(o.n) : 0), 0);
     for (const o of G) { o.n = Math.min(con, mx); con -= o.n; }
     if ((G[0].kbh | 0) === KBH_TAM) { const het = Math.max(...G.map((o) => +o.kbhHet || 0)); for (const o of G) o.kbhHet = het; } // khóa có hạn: giờ mở muộn nhất (anh 18/11)
   }
@@ -2410,7 +2406,7 @@ function taoQua(h, q) {
           ds.push(`${ten}${it.d.length ? ` (${it.d.length} dòng)` : ""}`);
         }
       } else if (loai === "chong") {
-        const n = clamp(m.n | 0 || 1, 1, 999);
+        const rawN = Number(m.n), n = clamp(Number.isSafeInteger(rawN) && rawN > 0 ? rawN : 1, 1, Number.MAX_SAFE_INTEGER);
         themChong(h, x, n, KHONG_KHOA.has(x.k) ? 0 : kb0.kbh | 0, false, kb0.kbhHet); donChong(h, x.k);
         ds.push(`${n} ${ten}`);
       } else {

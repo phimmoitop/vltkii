@@ -332,11 +332,8 @@ function vatPhamRowsFromAccounts(accounts) {
   });
 }
 
-function vatPhamStackMax(itemKey) {
-  const rules = ITEM_STACK_RULES.chongRieng || {};
-  if (Number(rules[itemKey]) > 0) return Number(rules[itemKey]);
-  for (const [prefix, limit] of Object.entries(rules)) if (prefix.endsWith("*") && itemKey.startsWith(prefix.slice(0, -1)) && Number(limit) > 0) return Number(limit);
-  return Math.max(1, Number(ITEM_STACK_RULES.chongToiDa) || 60);
+function vatPhamStackMax() {
+  return Number.MAX_SAFE_INTEGER;
 }
 
 function restoreVatPham(accounts, rows, { replaceLegacy = false } = {}) {
