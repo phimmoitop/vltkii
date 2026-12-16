@@ -288,11 +288,25 @@ function snapshotMap(rows, key) {
   return new Map((rows || []).map((row) => [String(key(row)), { row: JSON.parse(JSON.stringify(row)), signature: stableJson(row) }]));
 }
 
+function normalizeVatPhamRows(rows) {
+  return (rows || []).map((row) => {
+    const counts = {};
+    for (const [code, raw] of Object.entries(row.counts || {})) {
+      const qty = Array.isArray(raw) ? raw.map(Number) : [];
+      // Sheet cells that are blank, "0", or "0|0|0" all mean no item.
+      // Keep that equivalent to an absent code so adding a column does not
+      // make every account look modified in the Render-side delta.
+      if (qty.length === 3 && qty.some((n) => n > 0)) counts[code] = qty;
+    }
+    return { ...row, counts };
+  });
+}
+
 function sheetsSnapshot(accounts, trangBi, vatPham) {
   return {
     accounts: snapshotMap(accounts, (row) => String(row.username || "").toLowerCase()),
     trangBi: snapshotMap(trangBi, (row) => row.id),
-    vatPham: snapshotMap(vatPham, (row) => row.uid),
+    vatPham: snapshotMap(normalizeVatPhamRows(vatPham), (row) => row.uid),
   };
 }
 
