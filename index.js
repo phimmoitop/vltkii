@@ -16,6 +16,7 @@ const LUYEN_NEED = require("./assets/data/luyen-ky-nang.json").ky || {};
 let store, game, timer, saving = Promise.resolve(), stopping = false;
 let nextAccountId = 0;
 let vatPhamSupported = false;
+let lastSheetsSnapshot = null;
 const usedAccountIds = new Set();
 const ITEM_PACK = require("./assets/web/item/items.json");
 const ITEM_ID = require("./may-chu/item-id");
@@ -271,6 +272,71 @@ function normalizeAccountIds(accounts, items = [], vatPham = []) {
   }
 }
 
+function stableJson(value) {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value instanceof Date) return JSON.stringify(value.toISOString());
+  if (value && typeof value === "object") return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
+  if (value == null) return JSON.stringify("");
+  if (typeof value === "number" || typeof value === "string" || typeof value === "boolean") return JSON.stringify(String(value));
+  return JSON.stringify(value);
+}
+
+function snapshotMap(rows, key) {
+  return new Map((rows || []).map((row) => [String(key(row)), { row: JSON.parse(JSON.stringify(row)), signature: stableJson(row) }]));
+}
+
+function sheetsSnapshot(accounts, trangBi, vatPham) {
+  return {
+    accounts: snapshotMap(accounts, (row) => String(row.username || "").toLowerCase()),
+    trangBi: snapshotMap(trangBi, (row) => row.id),
+    vatPham: snapshotMap(vatPham, (row) => row.uid),
+  };
+}
+
+function diffMap(before, after) {
+  const added = [], updated = [], removed = [];
+  for (const [key, value] of after) {
+    const old = before && before.get(key);
+    if (!old) added.push(key);
+    else if (old.signature !== value.signature) updated.push(key);
+  }
+  for (const key of before ? before.keys() : []) if (!after.has(key)) removed.push(key);
+  return { added, updated, removed, size: added.length + updated.length + removed.length };
+}
+
+function sampleLabels(keys, map, render, limit = 12) {
+  const labels = keys.slice(0, limit).map((key) => render((map && map.get(key) || {}).row, key));
+  return labels.length < keys.length ? `${labels.join(", ")} … +${keys.length - labels.length}` : labels.join(", ");
+}
+
+function describeSheetsChanges(before, after) {
+  const parts = [];
+  const accountDiff = diffMap(before && before.accounts, after.accounts);
+  if (accountDiff.size) {
+    const names = [...accountDiff.added, ...accountDiff.updated, ...accountDiff.removed];
+    parts.push(`Account ${accountDiff.size} dòng (+${accountDiff.added.length}/~${accountDiff.updated.length}/-${accountDiff.removed.length}): ${sampleLabels(names, after.accounts, (row, key) => row ? row.username : key)}`);
+  }
+  const itemDiff = diffMap(before && before.trangBi, after.trangBi);
+  if (itemDiff.size) {
+    const ids = [...itemDiff.added, ...itemDiff.updated, ...itemDiff.removed];
+    parts.push(`TrangBi ${itemDiff.size} dòng (+${itemDiff.added.length}/~${itemDiff.updated.length}/-${itemDiff.removed.length}): ${sampleLabels(ids, after.trangBi, (row, key) => row ? `#${key} ${row.item}` : `#${key}`)}`);
+  }
+  const vatDiff = diffMap(before && before.vatPham, after.vatPham);
+  if (vatDiff.size) {
+    const uids = [...vatDiff.added, ...vatDiff.updated, ...vatDiff.removed];
+    const labels = uids.slice(0, 12).map((uid) => {
+      const current = after.vatPham.get(uid), previous = before && before.vatPham.get(uid);
+      const oldCounts = previous && previous.row.counts || {}, newCounts = current && current.row.counts || {};
+      const codes = [...new Set([...Object.keys(oldCounts), ...Object.keys(newCounts)])].filter((code) => stableJson(oldCounts[code]) !== stableJson(newCounts[code]));
+      const account = [...after.accounts.values()].find((x) => String(x.row.id) === String(uid));
+      const who = account ? account.row.username : `uid ${uid}`;
+      return codes.length ? `${who} (${codes.slice(0, 8).map((code) => `i-${code}`).join(", ")}${codes.length > 8 ? ` … +${codes.length - 8}` : ""})` : who;
+    });
+    parts.push(`VatPham ${vatDiff.size} dòng (+${vatDiff.added.length}/~${vatDiff.updated.length}/-${vatDiff.removed.length}): ${labels.join(", ")}${labels.length < uids.length ? ` … +${uids.length - labels.length}` : ""}`);
+  }
+  return parts;
+}
+
 function ensureLiveAccountIds(accounts, D) {
   const current = new Set();
   for (const account of accounts) {
@@ -473,8 +539,14 @@ async function flush(reason) {
     ensureLiveAccountIds(live, D);
     D.ghiTaiKhoanRaDia();
     const accounts = accountsFromRam(live), trangBi = itemRowsFromAccounts(live, vatPhamSupported), vatPham = vatPhamRowsFromAccounts(live);
+    const snapshot = sheetsSnapshot(accounts, trangBi, vatPham), changes = describeSheetsChanges(lastSheetsSnapshot, snapshot);
+    if (!changes.length) {
+      console.log(`Không có thay đổi Account, TrangBi, VatPham trong chu kỳ ${reason}; bỏ qua ghi Sheets.`);
+      return;
+    }
     await gas("save", { accounts, trangBi, vatPham, nextAccountId });
-    console.log(`Đã lưu ${accounts.length} tài khoản lên tab Account · ${reason}`);
+    lastSheetsSnapshot = snapshot;
+    console.log(`Đã lưu Sheets · ${reason}: ${changes.join(" | ")}`);
   });
   return saving;
 }
@@ -497,25 +569,26 @@ async function start() {
   const loaded = await gas("load");
   const trangBi = Array.isArray(loaded.trangBi) ? loaded.trangBi : [];
   const vatPham = Array.isArray(loaded.vatPham) ? loaded.vatPham : [];
+  const accounts = Array.isArray(loaded.accounts) ? loaded.accounts : [];
+  lastSheetsSnapshot = loaded.vatPhamInitialized ? sheetsSnapshot(accounts, trangBi.filter((row) => Number(row.stt) !== 0), vatPham) : null;
   vatPhamSupported = Array.isArray(loaded.vatPham);
-  normalizeAccountIds(loaded.accounts || [], trangBi, vatPham);
-  const itemId = require("./may-chu/item-id");
-  itemId.floor(trangBi.filter((x) => Number(x.stt) !== 0).reduce((m, x) => Math.max(m, Number(x.id) || 0), Number(loaded.nextItemId) || 0));
-  const ids = new Set();
-  for (const row of trangBi) {
-    if (Number(row.stt) === 0) continue;
-    let id = Number(row.id) || 0;
-    if (id < 1 || ids.has(id)) { id = itemId.next(); row.id = id; }
-    ids.add(id);
-  }
-  const initial = accountsToFiles(loaded.accounts);
+  normalizeAccountIds(accounts, trangBi, vatPham);
+  const persistentItems = trangBi.filter((row) => Number(row.stt) !== 0);
+  const oldMaxItemId = persistentItems.reduce((max, row) => Math.max(max, Number(row.id) || 0), 0);
+  persistentItems.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+  const reindexedItemIds = persistentItems.some((row, index) => Number(row.id) !== index + 1);
+  persistentItems.forEach((row, index) => { row.id = index + 1; });
+  ITEM_ID.floor(persistentItems.length);
+  const initial = accountsToFiles(accounts);
   if (!initial || typeof initial !== "object" || Array.isArray(initial)) throw new Error("Snapshot Sheets không hợp lệ");
   const accountFiles = Object.entries(initial).map(([name, value]) => [name, JSON.parse(value)]);
   const restoredItems = restoreTrangBi(accountFiles.map(([, account]) => account), trangBi);
   const restoredStacks = vatPhamSupported ? restoreVatPham(accountFiles.map(([, account]) => account), vatPham, { replaceLegacy: !!loaded.vatPhamInitialized }) : 0;
   for (const [name, account] of accountFiles) initial[name] = JSON.stringify(account);
-  console.log(`Đã khôi phục ${restoredItems} vật phẩm từ tab TrangBi.`);
-  if (vatPhamSupported) console.log(`Đã khôi phục ${restoredStacks} chồng vật phẩm từ tab VatPham${loaded.vatPhamInitialized ? "" : " (sẽ chuyển dữ liệu cũ ở lần flush đầu)"}.`);
+  const itemCodes = new Set(vatPham.flatMap((row) => Object.keys(row.counts || {})));
+  const oldMaxSuffix = reindexedItemIds ? `; đã xếp lại ID TrangBi từ tối đa ${oldMaxItemId} về 1–${persistentItems.length}` : "";
+  console.log(`Đã nạp Account: ${accounts.length} dòng; TrangBi: ${restoredItems} dòng; VatPham: ${vatPham.length} dòng, ${itemCodes.size} mã vật phẩm${oldMaxSuffix}.`);
+  if (vatPhamSupported && !loaded.vatPhamInitialized) console.log("VatPham sẽ được khởi tạo/chuyển dữ liệu ở lần ghi đầu tiên có thay đổi.");
 
   process.env.VL_DU_LIEU = DATA_ROOT;
   process.env.VL_MANAGED_SHUTDOWN = "1";
