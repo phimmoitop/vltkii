@@ -741,7 +741,7 @@ function chuan(h) {
     if (o.het && +o.het <= Date.now()) return null; // hết hạn (ngựa từ mã bài — 30 ngày): biến mất
     let u = o.u | 0; if (!u || seen.has(u)) u = ITEM_ID.next(); else ITEM_ID.floor(u); seen.add(u); if (u > h.uN) h.uN = u;
     const at = Number.isInteger(o.x) && Number.isInteger(o.y) ? { x: o.x, y: o.y } : {};
-    let kb = voiKhoa(o.kbh); // khóa bảo hiểm (anh 05/11) — giữ cho mọi loại món
+    let kb = voiKhoa(x.ktc && (o.kbh | 0) === KBH_VV ? 0 : o.kbh); // vật phẩm Kỳ Trân Các đã mua: gỡ khóa vĩnh viễn cũ
     // khóa có hạn (anh 11/11 — KBH_TAM): còn hạn giữ cả giờ mở khóa; hết hạn bỏ khóa + ghi tên để nhịp báo
     if ((o.kbh | 0) === KBH_TAM && +o.kbhHet > 0) { if (+o.kbhHet <= t0) { kb = {}; moKhoa.push(tenMon(o).trim()); } else kb = { kbh: KBH_TAM, kbhHet: +o.kbhHet }; }
     if (x.thuoc || x.phu) { const so = Number(o.n), n = clamp(Number.isSafeInteger(so) ? Math.max(0, so) : 0, 0, chongMax(o.k)); return n ? { u, k: o.k, n, ...kb, ...(o.tk && x.thuoc ? { tk: 1 } : {}), ...at } : null; }
@@ -1542,11 +1542,7 @@ function lam(h, b, key, tk) { // tk: tài khoản (api.js /api/do) — việc đ
       }
       return { xoaMk: st, ...(st.het ? { msg: "Ngày xác nhận xoá pass rương đã quá hạn, xin hãy đăng ký lại!" } : {}) };
     }
-    // ---- Kỳ Trân Các: mua bằng Xu (b.k, b.n — giá theo ảnh anh gửi, assets/data/ky-tran-cac.json), dùng món (dungVat)
-    // Anh 12/11 "đồ mua = xu ở kỳ trân các k giao dịch, k ném ra được, k bán dc, chỉ hủy dc ở lễ quan": món mua ở đây khóa bảo hiểm vĩnh viễn
-    // (KBH_VV — chặn giao dịch / bày bán Chợ Trời / vứt như thưởng thăng cấp; món Kỳ Trân Các vốn không bán cửa hàng được — act ban), không cần nữa thì
-    // Lễ quan → Hủy vật phẩm (act huy). Món mở / rút ra từ món khóa (lễ bao, mã bài) khóa theo (dungVat). Chỉ món mua từ nay — món mua trước không ghi
-    // nguồn nên giữ nguyên; món cùng loại rơi từ quái / boss vẫn giao dịch được (chồng riêng theo trạng thái khóa — themChong)
+    // ---- Kỳ Trân Các: mua bằng Xu (b.k, b.n — giá trong assets/data/ky-tran-cac.json), vật phẩm mua được để giao dịch tự do.
     case "muaKtc": {
       const x = BY.get(String(b.k)), gia = HANG_KTC.get(String(b.k)), n = clamp(b.n | 0, 1, TC.muaToiDa);
       if (!x || gia == null) loi("Kỳ Trân Các không bán món này");
@@ -1555,14 +1551,14 @@ function lam(h, b, key, tk) { // tk: tài khoản (api.js /api/do) — việc đ
       // chỉ mua ở thành thị / thôn trang; ở bãi luyện công chỉ xem (anh 28/10 lần 3)
       if (!THANH.has((ZONES.get(BAI_NAY.get(key)) || {}).kind)) loi("Bảo vật chỉ mua được ở thành thị hoặc thôn trang — ở bãi luyện công chỉ xem được");
       if ((h.xu | 0) < gia * n) loi(`Không đủ Xu — cần ${gia * n} Xu, trên người có ${h.xu | 0} Xu`);
-      const kb = KHONG_KHOA.has(x.k) ? 0 : KBH_VV; // Mật đồ thần bí không bao giờ khóa (anh 05/11 — Kỳ Trân Các hiện không bán)
+      const kb = 0; // Vật phẩm mua bằng Xu không khóa; đồng bộ với danh sách vật phẩm hiện tại.
       if (laLeBao({ k: x.k })) { // lễ bao: mỗi bao 1 ô (đếm số viên còn)
         const moi = [];
         for (let j = 0; j < n; j++) { const o = { k: x.k, n: 1, con: x.dung.so, ...voiKhoa(kb) }, at = choDau([...h.bag, ...moi], o); if (!at) loi("Hành trang không đủ chỗ"); [o.x, o.y] = at; moi.push(o); }
         for (const o of moi) { o.u = ITEM_ID.next(); h.bag.push(o); }
       } else themChong(h, x, n, kb);
       h.xu -= gia * n;
-      return { msg: `Mua ${n} ${x.n.trim()}: -${gia * n} Xu${kb ? " — " + CAU_KBH.xu : ""}` };
+      return { msg: `Mua ${n} ${x.n.trim()}: -${gia * n} Xu` };
     }
     // ---- cửa hàng phúc duyên (Nhận thưởng → Phúc duyên → Giao dịch): b.k, b.n — trừ điểm phúc duyên (FuYuan_Reduce: "Bạn đã tốn N điểm phúc duyên")
     case "muaPd": {
