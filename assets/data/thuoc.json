@@ -6,7 +6,7 @@
  "note": "hp / mp = [số hồi mỗi nửa giây, số lần hồi]; gia = giá mua 1 bình (lượng); shops[Sale của script NPC] = hàng bày",
  "items": {
   "potion:1": {
-   "n": "Kim Sáng Dược (tiểu)",
+   "n": "Kim Sáng Dược",
    "intro": "Hồi phục chút ít khí huyết",
    "ic": "item/medecine/obj-potion01.png",
    "c": [
@@ -18,36 +18,6 @@
    "hp": [
     10,
     10
-   ]
-  },
-  "potion:2": {
-   "n": "Kim Sáng Dược (trung)",
-   "intro": "Hồi phục khí huyết tương đối nhanh.",
-   "ic": "item/medecine/obj-potion01.png",
-   "c": [
-    1,
-    1
-   ],
-   "lv": 2,
-   "gia": 100,
-   "hp": [
-    25,
-    10
-   ]
-  },
-  "potion:3": {
-   "n": "Kim Sáng Dược (đại)",
-   "intro": "Hồi phục khí huyết cực nhanh.",
-   "ic": "item/medecine/obj-potion02.png",
-   "c": [
-    1,
-    1
-   ],
-   "lv": 3,
-   "gia": 250,
-   "hp": [
-    25,
-    20
    ]
   },
   "potion:4": {
@@ -81,7 +51,7 @@
    ]
   },
   "potion:6": {
-   "n": "Ngưng Thần đan (tiểu)",
+   "n": "Ngưng Thần Đan",
    "intro": "Có thể hồi phục chút ít Nội lực",
    "ic": "item/medecine/obj-potion06.png",
    "c": [
@@ -93,36 +63,6 @@
    "mp": [
     5,
     20
-   ]
-  },
-  "potion:7": {
-   "n": "Ngưng Thần đan (trung)",
-   "intro": "Hồi phục Nội lực tương đối nhanh.",
-   "ic": "item/medecine/obj-potion06.png",
-   "c": [
-    1,
-    1
-   ],
-   "lv": 2,
-   "gia": 100,
-   "mp": [
-    10,
-    20
-   ]
-  },
-  "potion:8": {
-   "n": "Ngưng Thần đan (đại)",
-   "intro": "Hồi phục Nội lực cục nhanh",
-   "ic": "item/medecine/obj-potion07.png",
-   "c": [
-    1,
-    1
-   ],
-   "lv": 3,
-   "gia": 250,
-   "mp": [
-    20,
-    25
    ]
   },
   "potion:9": {
@@ -254,13 +194,9 @@
  "shops": {
   "39": [
    "potion:1",
-   "potion:2",
-   "potion:3",
    "potion:4",
    "potion:5",
    "potion:6",
-   "potion:7",
-   "potion:8",
    "potion:9",
    "potion:10",
    "potion:11",

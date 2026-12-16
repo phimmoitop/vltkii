@@ -785,11 +785,11 @@
         "tien": 100000,
         "do": [
           [
-            "potion:2",
+            "potion:1",
             30
           ],
           [
-            "potion:7",
+            "potion:6",
             20
           ],
           [

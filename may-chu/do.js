@@ -62,6 +62,9 @@ const NKD = () => require("./nhat-ky"); // sổ hoạt động từng tài kho�
 const NG = require("./nguon-mon"); // nguồn gốc món: mã riêng + nơi sinh ra + đường đi (anh 18/11 tối — may-chu/nguon-mon.js)
 const CHR = doc("assets/data/char.json"), MS = doc("assets/data/mobstats.json"), CFG = require("./cau-hinh-qt").apDung(doc("cau-hinh.json")); // + phần quản trị sửa ở F10 → Cấu hình (du-lieu/cau-hinh-qt.json — anh 11/11)
 const THUOC = doc("assets/data/thuoc.json"), TC = CFG.thuoc || { chongToiDa: 60, muaToiDa: 60, banLai: 0.5 };
+// Giá mua thuốc do server quyết định; không lấy giá từ payload client.
+const GIA_THUOC = Object.freeze({ "potion:1": 50, "potion:4": 500, "potion:5": 2000, "potion:6": 50, "potion:9": 500, "potion:10": 2000, "potion:11": 80, "potion:12": 150, "potion:13": 375, "potion:14": 750, "potion:15": 3000 });
+const THUOC_CU = Object.freeze({ "potion:2": "potion:1", "potion:3": "potion:1", "potion:7": "potion:6", "potion:8": "potion:6" });
 const TD = CFG.trenDat || { giay: 133, toiDa: 100 };
 const MAPS = doc("assets/web/map/map.json"), FULL = (() => { try { return doc("assets/web/map/full/index.json"); } catch { return null; } })();
 
@@ -727,12 +730,14 @@ function chuan(h) {
   if (!h) return false;
   const truoc = JSON.stringify([h.bag, h.equip, h.looks, h.uN, h.ruong, h.tienRuong, h.ruongPhu, h.books, h.sachV, h.tuiTM, h.chongV]);
   h.uN = h.uN | 0;
+  if (Array.isArray(h.nhanh)) h.nhanh = h.nhanh.map((q) => q && THUOC_CU[q.k] ? { ...q, k: THUOC_CU[q.k] } : q);
   const seen = new Set(), t0 = Date.now(), moKhoa = []; // moKhoa: tên món khóa có hạn vừa hết giờ (KBH_TAM)
   // nguồn gốc món (anh 18/11 tối): nhân vật chuẩn hóa lần đầu sau bản này (chưa có ngV) -> trang bị chưa có mã là đồ cũ ("cu"); đã có ngV mà vẫn gặp món
   // chưa có mã -> món vào túi / rương không qua chỗ tạo món nào đã gắn nguồn: "?" + nhật ký (khongRo)
   const ngCu = !h.ngV;
   const mon = (v) => {
     let o = typeof v === "string" ? { k: v } : v && typeof v === "object" ? v : null;
+    if (o && THUOC_CU[o.k]) o = { ...o, k: THUOC_CU[o.k] }; // gộp thuốc trung/đại cũ vào loại tiểu
     const cu = o && BY.get(o.k); if (cu && cu.doi) o = { ...o, k: cu.doi }; // món đổi khóa (Sát thủ giản có hệ -> không hệ, 02/11 khuya)
     const x = o && BY.get(o.k);
     if (!x) return null;
@@ -1631,7 +1636,7 @@ function lam(h, b, key, tk) { // tk: tài khoản (api.js /api/do) — việc đ
     case "mua": { // b.k = món bày ở cửa hàng (thuốc / Thổ Địa Phù / đồ trắng Tạp hóa), b.n = số lượng
       const x = BY.get(String(b.k)), n = b.n | 0;
       // trong trận Tống Kim (Quân y hậu doanh): thuốc Tống Kim nửa giá, rời trận / hết trận tự mất (anh 12/11 — CAU_TK)
-      if (x && x.thuoc) { const tk = TKM().trongTran(key), g1 = tk ? TKM().giaThuocTk(x.gia) : x.gia; muaThuoc(h, x, n, tk ? g1 : 0); return { msg: `Mua ${n} ${x.n}${tk ? " (thuốc Tống Kim — rời trận tự mất)" : ""}: -${tien(g1 * n)}` }; }
+      if (x && x.thuoc) { const gia = GIA_THUOC[x.k]; if (!Number.isSafeInteger(gia) || !HANG.has(x.k)) loi("Cửa hàng không bán món này"); const tk = TKM().trongTran(key), g1 = tk ? TKM().giaThuocTk(gia) : gia; muaThuoc(h, x, n, tk ? g1 : gia); return { msg: `Mua ${n} ${x.n}${tk ? " (thuốc Tống Kim — rời trận tự mất)" : ""}: -${tien(g1 * n)}` }; }
       const g = HANG_VP.get(String(b.k));
       if (!x || !g) loi("Cửa hàng không bán món này");
       if (x.phu) { muaChong(h, x, g.gia, n); return { msg: `Mua ${n} ${x.n}: -${tien(g.gia * n)}` }; }
@@ -1687,12 +1692,13 @@ function lam(h, b, key, tk) { // tk: tài khoản (api.js /api/do) — việc đ
         if (!x.thuoc || !HANG.has(x.k)) continue;
         let can = Math.min(Math.floor(clamp(muon, 0, MANG()) * ty) - h.bag.reduce((t, o) => t + (o.k === x.k ? o.n : 0), 0), MANG() - soThuoc(h)), da = 0, ly = "";
         while (can > 0) {
-          const n = Math.min(can, TC.muaToiDa, Math.floor((h.gold || 0) / x.gia));
+          const gia = GIA_THUOC[x.k]; if (!Number.isSafeInteger(gia)) { ly = "không có giá server"; break; }
+          const n = Math.min(can, TC.muaToiDa, Math.floor((h.gold || 0) / gia));
           if (n < 1) { ly = "thiếu tiền"; break; }
           try { muaThuoc(h, x, n); } catch { ly = "túi đầy"; break; } // hết chỗ trong túi
           can -= n; da += n;
         }
-        if (da) mua.push(`${da} ${x.n} -${tien(da * x.gia)}`);
+        if (da) mua.push(`${da} ${x.n} -${tien(da * GIA_THUOC[x.k])}`);
         if (ly) thieu.push(`${x.n} (${ly})`);
       }
       // sửa đồ (b.sua): đồ đang mặc trước rồi đồ trong túi, đủ tiền món nào sửa món đó
@@ -1838,11 +1844,11 @@ const MANG = () => TC.mangToiDa || 60;
 // anh 16/11: túi tử mẫu (hành trang phụ mở ở đâu cũng được) không cất thuốc — trước đó cất thuốc vào túi rồi ra bãi lấy dần, mang quá MANG() bình
 const TM_THUOC = `Túi tử mẫu không cất được thuốc — thuốc chỉ mang theo trong hành trang (tối đa ${MANG()} bình mọi loại)`;
 function muaThuoc(h, x, n, giaTk = 0) { // giaTk > 0: thuốc Tống Kim giá này (chồng riêng it.tk)
-  if (!x || !x.thuoc || !HANG.has(x.k)) loi("Cửa hàng không bán món này");
+  if (!x || !x.thuoc || !HANG.has(x.k) || !Number.isSafeInteger(GIA_THUOC[x.k])) loi("Cửa hàng không bán món này");
   if (n < 1 || n > TC.muaToiDa) loi(`Mỗi lần mua 1 – ${TC.muaToiDa} bình`);
   const co = soThuoc(h);
   if (co + n > MANG()) loi(co >= MANG() ? `Chỉ mang tối đa ${MANG()} bình thuốc (mọi loại) — đang có ${co}` : `Chỉ mang tối đa ${MANG()} bình thuốc (mọi loại) — đang có ${co}, mua thêm được ${MANG() - co}`);
-  muaChong(h, x, giaTk > 0 ? giaTk : x.gia, n, giaTk > 0);
+  muaChong(h, x, giaTk > 0 ? giaTk : GIA_THUOC[x.k], n, giaTk > 0);
 }
 // mua n món xếp chồng x giá gia mỗi món: dồn vào chồng cùng loại chưa đầy trước, rồi ô trống; thiếu tiền / chỗ thì lỗi, không mua gì
 function muaChong(h, x, gia1, n, tk = false) {

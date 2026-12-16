@@ -51,6 +51,7 @@ const VAT_PHAM_ID_BY_KEY = VAT_PHAM_IDS.byKey;
 const VAT_PHAM_KEY_BY_ID = VAT_PHAM_IDS.byId;
 const STACKABLE_ITEMS = new Set(VAT_PHAM_ID_BY_KEY.keys());
 const VAT_PHAM_PREFIXES = new Set(["potion", "townportal", "ms", "qk"]);
+const VAT_PHAM_LEGACY_KEYS = new Map([["potion:2", "potion:1"], ["potion:3", "potion:1"], ["potion:7", "potion:6"], ["potion:8", "potion:6"]]);
 const ITEM_STACK_RULES = (require("./cau-hinh.json").thuoc || {});
 const ITEM_SLOT = { 0: "Weapon", 1: "Weapon", 2: "Cloth", 3: "Ring1", 4: "Necklace", 5: "Shoes", 6: "Sash", 7: "Cap", 8: "Bangle", 9: "Pendant", 10: "Horse" };
 const ATTRS = require("./assets/data/attr.json").attrs || [];
@@ -318,7 +319,8 @@ function vatPhamRowsFromAccounts(accounts) {
           if (VAT_PHAM_PREFIXES.has(prefix)) throw new Error(`VatPham: vật phẩm ${it.k} chưa có trong item.txt`);
           continue;
         }
-        const code = VAT_PHAM_ID_BY_KEY.get(it.k);
+        const itemKey = VAT_PHAM_LEGACY_KEYS.get(it.k) || it.k;
+        const code = VAT_PHAM_ID_BY_KEY.get(itemKey);
         if (!code) throw new Error(`VatPham: thiếu ID cho ${it.k} trong item.txt`);
         const qty = Math.max(0, Math.floor(Number(it.n) || 1));
         if (!qty) continue;
@@ -363,7 +365,7 @@ function restoreVatPham(accounts, rows, { replaceLegacy = false } = {}) {
     }
     const counts = row.counts || {};
     for (const [rawCode, value] of Object.entries(counts)) {
-      const code = String(rawCode).replace(/^i-/, ""), id = Number(code), key = VAT_PHAM_KEY_BY_ID.get(id);
+      const code = String(rawCode).replace(/^i-/, ""), id = Number(code), storedKey = VAT_PHAM_KEY_BY_ID.get(id), key = storedKey && (VAT_PHAM_LEGACY_KEYS.get(storedKey) || storedKey);
       if (!Number.isSafeInteger(id) || !key) throw new Error(`VatPham ${uid}: mã mẫu không hợp lệ i-${code}`);
       if (!Array.isArray(value) || value.length !== 3 || value.some((n) => !Number.isSafeInteger(Number(n)) || Number(n) < 0)) throw new Error(`VatPham ${uid}, i-${code}: số lượng không hợp lệ`);
       for (const [location, list] of [[0, (h.bag ||= [])], [1, (h.ruong ||= [])], [2, (h.tuiTM ||= [])]]) {
