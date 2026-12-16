@@ -147,11 +147,14 @@ function potentialCell(attr, legacyBonus = 0) {
 async function gas(action, payload) {
   if (!GAS_URL || !GAS_TOKEN) throw new Error("Thiếu GOOGLE_APPS_SCRIPT_URL hoặc GOOGLE_APPS_SCRIPT_TOKEN");
   const url = new URL(GAS_URL);
-  if (action !== "save") { url.searchParams.set("action", action); url.searchParams.set("token", GAS_TOKEN); }
+  if (action !== "save" && action !== "saveFull") { url.searchParams.set("action", action); url.searchParams.set("token", GAS_TOKEN); }
+  const isPost = action === "save" || action === "saveFull";
+  const body = action === "save" ? { action: "saveDelta", token: GAS_TOKEN, ...payload }
+    : action === "saveFull" ? { action: "save", token: GAS_TOKEN, ...payload } : undefined;
   const res = await fetch(url, {
-    method: action === "save" ? "POST" : "GET", redirect: "follow",
-    headers: action === "save" ? { "content-type": "application/json" } : undefined,
-    body: action === "save" ? JSON.stringify({ action: "save", token: GAS_TOKEN, accounts: payload.accounts, trangBi: payload.trangBi, vatPham: payload.vatPham, nextAccountId: payload.nextAccountId }) : undefined,
+    method: isPost ? "POST" : "GET", redirect: "follow",
+    headers: isPost ? { "content-type": "application/json" } : undefined,
+    body: isPost ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(120000),
   });
   if (!res.ok) throw new Error(`Apps Script HTTP ${res.status}`);
@@ -302,6 +305,23 @@ function diffMap(before, after) {
   }
   for (const key of before ? before.keys() : []) if (!after.has(key)) removed.push(key);
   return { added, updated, removed, size: added.length + updated.length + removed.length };
+}
+
+function deltaMap(before, after) {
+  return {
+    upsert: [...after].filter(([key, value]) => !before || !before.has(key) || before.get(key).signature !== value.signature).map(([, value]) => value.row),
+    delete: [...(before ? before.keys() : [])].filter((key) => !after.has(key)),
+  };
+}
+
+function snapshotDelta(before, after) {
+  const vatPhamColumns = [...new Set([...after.vatPham.values()].flatMap(({ row }) => Object.keys(row.counts || {})))].sort((a, b) => Number(a) - Number(b));
+  return {
+    accounts: deltaMap(before && before.accounts, after.accounts),
+    trangBi: deltaMap(before && before.trangBi, after.trangBi),
+    vatPham: deltaMap(before && before.vatPham, after.vatPham),
+    vatPhamColumns,
+  };
 }
 
 function sampleLabels(keys, map, render, limit = 12) {
@@ -544,9 +564,17 @@ async function flush(reason) {
       console.log(`Không có thay đổi Account, TrangBi, VatPham trong chu kỳ ${reason}; bỏ qua ghi Sheets.`);
       return;
     }
-    await gas("save", { accounts, trangBi, vatPham, nextAccountId });
+    let fullSnapshotFallback = false;
+    try {
+      await gas("save", { ...snapshotDelta(lastSheetsSnapshot, snapshot), nextAccountId });
+    } catch (error) {
+      if (!/Invalid save request|Unknown action/i.test(String(error && error.message))) throw error;
+      // Keep saving during the interval before the Apps Script Web App is redeployed with delta support.
+      await gas("saveFull", { accounts, trangBi, vatPham, nextAccountId });
+      fullSnapshotFallback = true;
+    }
     lastSheetsSnapshot = snapshot;
-    console.log(`Đã lưu Sheets · ${reason}: ${changes.join(" | ")}`);
+    console.log(`Đã lưu Sheets · ${reason}${fullSnapshotFallback ? " (Apps Script cũ: snapshot đầy đủ)" : " (chỉ gửi thay đổi)"}: ${changes.join(" | ")}`);
   });
   return saving;
 }
