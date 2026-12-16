@@ -15,16 +15,32 @@ const SKILL_9X = new Set((SKILL_PACK.factions || []).flatMap((f) => Object.entri
 const LUYEN_NEED = require("./assets/data/luyen-ky-nang.json").ky || {};
 let store, game, timer, saving = Promise.resolve(), stopping = false;
 let nextAccountId = 0;
+let vatPhamSupported = false;
 const usedAccountIds = new Set();
 const ITEM_PACK = require("./assets/web/item/items.json");
+const ITEM_ID = require("./may-chu/item-id");
 const ITEM_TYPE = new Map((ITEM_PACK.items || []).map((item) => [item.k, item.t]));
 const ITEM_LEVEL = new Map((ITEM_PACK.items || []).map((item) => [item.k, item.lv || 1]));
 const ITEM_SIZE = new Map((ITEM_PACK.items || []).map((item) => [item.k, item.c || [1, 1]]));
 const ITEM_LOOK = new Map((ITEM_PACK.items || []).filter((item) => item.g && item.id != null).map((item) => [item.k, [item.g, item.id]]));
-// Mã lưu gọn trong TrangBi.item: type-id (type = item-pack type + 1), ví dụ meleeweapon:16 -> 1-16.
-// Vẫn nhận khóa cũ để dữ liệu hiện có tự chuyển sang mã gọn ở lần snapshot tiếp theo.
+const THUOC_ITEMS = require("./assets/data/thuoc.json").items || {};
+const VAT_PHAM_ITEMS = require("./assets/data/vat-pham.json").items || {};
+const KTC_PACK = require("./assets/data/ky-tran-cac.json");
+const STACKABLE_ITEMS = new Set([
+  ...Object.keys(THUOC_ITEMS), ...Object.keys(VAT_PHAM_ITEMS),
+  ...Object.entries(KTC_PACK.items || {}).filter(([, item]) => !item.kc && (!item.dung || item.dung.loai !== "leBao")).map(([key]) => key),
+]);
+// Mã mẫu duy nhất: trang bị dùng type-id của catalog (ví dụ meleeweapon:16 -> 1-16).
+// Vật phẩm xếp chồng ngoài item-pack dùng type riêng để tránh trùng ID số: potion=12,
+// townportal=13, item thường ms=14, qk=15 (ms có mã phụ giữ thêm thành phần số).
 const ITEM_CODE = new Map((ITEM_PACK.items || []).map((item) => [item.k, `${Number(item.t) + 1}-${item.k.slice(item.k.lastIndexOf(":") + 1)}`]));
+const STACK_TYPE = { potion: 12, townportal: 13, ms: 14, qk: 15 };
+for (const key of STACKABLE_ITEMS) if (!ITEM_CODE.has(key)) {
+  const [prefix, ...ids] = key.split(":");
+  if (STACK_TYPE[prefix] && ids.length && ids.every((id) => /^\d+$/.test(id))) ITEM_CODE.set(key, `${STACK_TYPE[prefix]}-${ids.join("-")}`);
+}
 const ITEM_KEY = new Map([...ITEM_CODE].map(([key, code]) => [code, key]));
+const ITEM_STACK_RULES = (require("./cau-hinh.json").thuoc || {});
 const ITEM_SLOT = { 0: "Weapon", 1: "Weapon", 2: "Cloth", 3: "Ring1", 4: "Necklace", 5: "Shoes", 6: "Sash", 7: "Cap", 8: "Bangle", 9: "Pendant", 10: "Horse" };
 const ATTRS = require("./assets/data/attr.json").attrs || [];
 const ATTR_ID = new Map(ATTRS.map((a) => [a.key, a.id]));
@@ -123,7 +139,7 @@ async function gas(action, payload) {
   const res = await fetch(url, {
     method: action === "save" ? "POST" : "GET", redirect: "follow",
     headers: action === "save" ? { "content-type": "application/json" } : undefined,
-    body: action === "save" ? JSON.stringify({ action: "save", token: GAS_TOKEN, accounts: payload.accounts, trangBi: payload.trangBi, nextAccountId: payload.nextAccountId }) : undefined,
+    body: action === "save" ? JSON.stringify({ action: "save", token: GAS_TOKEN, accounts: payload.accounts, trangBi: payload.trangBi, vatPham: payload.vatPham, nextAccountId: payload.nextAccountId }) : undefined,
     signal: AbortSignal.timeout(120000),
   });
   if (!res.ok) throw new Error(`Apps Script HTTP ${res.status}`);
@@ -220,8 +236,8 @@ function accountsToFiles(accounts) {
   return files;
 }
 
-function normalizeAccountIds(accounts, items = []) {
-  // Compact all existing large IDs to 1..N and remap TrangBi.uid in the same pass.
+function normalizeAccountIds(accounts, items = [], vatPham = []) {
+  // Compact IDs and remap both TrangBi.uid and VatPham.uid in the same pass.
   nextAccountId = 0;
   usedAccountIds.clear();
   const uidMap = new Map();
@@ -237,6 +253,10 @@ function normalizeAccountIds(accounts, items = []) {
   for (const item of items || []) {
     const replacement = uidMap.get(String(item.uid || ""));
     if (replacement) item.uid = replacement;
+  }
+  for (const row of vatPham || []) {
+    const replacement = uidMap.get(String(row.uid || ""));
+    if (replacement) row.uid = replacement;
   }
 }
 
@@ -255,10 +275,11 @@ function ensureLiveAccountIds(accounts, D) {
   }
 }
 
-function itemRowsFromAccounts(accounts) {
+function itemRowsFromAccounts(accounts, aggregateStacks = false) {
   const rows = [];
   const add = (account, h, it, stt) => {
     if (!it || !it.k || !Array.isArray(it.d)) return;
+    if (aggregateStacks && STACKABLE_ITEMS.has(it.k) && [10, 11, 12, 13].includes(stt)) return;
     rows.push({ id: Number(it.u) || 0, uid: Number(account.id), item: ITEM_CODE.get(it.k) || String(it.k), s: Number(it.s) + 1,
       option: `(${it.d.map(([key, value]) => `${ATTR_ID.get(key) ?? key}-${value}`).join(",")})`, stt,
       gia: stt === 4 ? Number(it.gia) || "" : "", time: stt === 4 ? Number(it.time) || "" : "" });
@@ -273,6 +294,69 @@ function itemRowsFromAccounts(accounts) {
     for (const offer of (h.sap && h.sap.ds) || []) add(account, h, offer, 4);
   }
   return rows.sort((a, b) => (Number(a.id) || 0) - (Number(b.id) || 0));
+}
+
+function vatPhamRowsFromAccounts(accounts) {
+  return accounts.map((account) => {
+    const counts = {}, h = Array.isArray(account.nv) ? account.nv[0] : null;
+    const add = (list, location) => {
+      for (const it of list || []) {
+        if (!it || !STACKABLE_ITEMS.has(it.k)) continue;
+        const code = ITEM_CODE.get(it.k);
+        if (!code) continue;
+        const qty = Math.max(0, Math.floor(Number(it.n) || 1));
+        if (!qty) continue;
+        const value = counts[code] || (counts[code] = [0, 0, 0]);
+        value[location] += qty;
+      }
+    };
+    if (h) {
+      add(h.bag, 0); add(h.ruong, 1);
+      for (const box of h.ruongPhu || []) add(Array.isArray(box) ? box : [], 1);
+      add(h.tuiTM, 2);
+    }
+    return { uid: Number(account.id), counts };
+  });
+}
+
+function vatPhamStackMax(itemKey) {
+  const rules = ITEM_STACK_RULES.chongRieng || {};
+  if (Number(rules[itemKey]) > 0) return Number(rules[itemKey]);
+  for (const [prefix, limit] of Object.entries(rules)) if (prefix.endsWith("*") && itemKey.startsWith(prefix.slice(0, -1)) && Number(limit) > 0) return Number(limit);
+  return Math.max(1, Number(ITEM_STACK_RULES.chongToiDa) || 60);
+}
+
+function restoreVatPham(accounts, rows, { replaceLegacy = false } = {}) {
+  const byUid = new Map(accounts.map((a) => [String(a.id || a.ten), a]));
+  const seen = new Set(); let restored = 0;
+  for (const row of rows || []) {
+    const uid = String(row.uid || ""), account = byUid.get(uid), h = account && account.nv && account.nv[0];
+    if (!h) throw new Error(`VatPham: không tìm thấy nhân vật cho uid ${uid || "(trống)"}`);
+    if (seen.has(uid)) throw new Error(`VatPham bị trùng uid: ${uid}`);
+    seen.add(uid);
+    if (replaceLegacy) {
+      h.bag = (h.bag || []).filter((it) => !STACKABLE_ITEMS.has(it.k));
+      h.ruong = (h.ruong || []).filter((it) => !STACKABLE_ITEMS.has(it.k));
+      h.ruongPhu = (h.ruongPhu || []).map((box) => (Array.isArray(box) ? box.filter((it) => !STACKABLE_ITEMS.has(it.k)) : []));
+      h.tuiTM = (h.tuiTM || []).filter((it) => !STACKABLE_ITEMS.has(it.k));
+    }
+    const counts = row.counts || {};
+    for (const [rawCode, value] of Object.entries(counts)) {
+      const code = String(rawCode).replace(/^i-/, ""), key = ITEM_KEY.get(code);
+      if (!key || !STACKABLE_ITEMS.has(key)) throw new Error(`VatPham ${uid}: mã mẫu không hợp lệ i-${code}`);
+      if (!Array.isArray(value) || value.length !== 3 || value.some((n) => !Number.isSafeInteger(Number(n)) || Number(n) < 0)) throw new Error(`VatPham ${uid}, i-${code}: số lượng không hợp lệ`);
+      for (const [location, list] of [[0, (h.bag ||= [])], [1, (h.ruong ||= [])], [2, (h.tuiTM ||= [])]]) {
+        let remaining = Number(value[location]);
+        const max = vatPhamStackMax(key);
+        while (remaining > 0) {
+          const n = Math.min(remaining, max);
+          list.push({ u: ITEM_ID.next(), k: key, n, m: ITEM_LEVEL.get(key) || 1 });
+          remaining -= n; restored++;
+        }
+      }
+    }
+  }
+  return restored;
 }
 
 function restoreTrangBi(accounts, rows) {
@@ -373,8 +457,8 @@ async function flush(reason) {
     const live = D.dsTk();
     ensureLiveAccountIds(live, D);
     D.ghiTaiKhoanRaDia();
-    const accounts = accountsFromRam(live), trangBi = itemRowsFromAccounts(live);
-    await gas("save", { accounts, trangBi, nextAccountId });
+    const accounts = accountsFromRam(live), trangBi = itemRowsFromAccounts(live, vatPhamSupported), vatPham = vatPhamRowsFromAccounts(live);
+    await gas("save", { accounts, trangBi, vatPham, nextAccountId });
     console.log(`Đã lưu ${accounts.length} tài khoản lên tab Account · ${reason}`);
   });
   return saving;
@@ -397,7 +481,9 @@ async function start() {
   console.log('Đang nạp bảng "Account" từ Google Sheets...');
   const loaded = await gas("load");
   const trangBi = Array.isArray(loaded.trangBi) ? loaded.trangBi : [];
-  normalizeAccountIds(loaded.accounts || [], trangBi);
+  const vatPham = Array.isArray(loaded.vatPham) ? loaded.vatPham : [];
+  vatPhamSupported = Array.isArray(loaded.vatPham);
+  normalizeAccountIds(loaded.accounts || [], trangBi, vatPham);
   const itemId = require("./may-chu/item-id");
   itemId.floor(trangBi.filter((x) => Number(x.stt) !== 0).reduce((m, x) => Math.max(m, Number(x.id) || 0), Number(loaded.nextItemId) || 0));
   const ids = new Set();
@@ -411,8 +497,10 @@ async function start() {
   if (!initial || typeof initial !== "object" || Array.isArray(initial)) throw new Error("Snapshot Sheets không hợp lệ");
   const accountFiles = Object.entries(initial).map(([name, value]) => [name, JSON.parse(value)]);
   const restoredItems = restoreTrangBi(accountFiles.map(([, account]) => account), trangBi);
+  const restoredStacks = vatPhamSupported ? restoreVatPham(accountFiles.map(([, account]) => account), vatPham, { replaceLegacy: !!loaded.vatPhamInitialized }) : 0;
   for (const [name, account] of accountFiles) initial[name] = JSON.stringify(account);
   console.log(`Đã khôi phục ${restoredItems} vật phẩm từ tab TrangBi.`);
+  if (vatPhamSupported) console.log(`Đã khôi phục ${restoredStacks} chồng vật phẩm từ tab VatPham${loaded.vatPhamInitialized ? "" : " (sẽ chuyển dữ liệu cũ ở lần flush đầu)"}.`);
 
   process.env.VL_DU_LIEU = DATA_ROOT;
   process.env.VL_MANAGED_SHUTDOWN = "1";

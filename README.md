@@ -16,8 +16,8 @@ Required environment variables:
 
 ## Data lifecycle
 
-On boot, the server requests `action=load`, receives account rows and the
-`TrangBi` table, then converts them into the in-memory game state. The account
+On boot, the server requests `action=load`, receives account rows, the
+`TrangBi` table, and the optional `VatPham` quantity matrix, then converts them into the in-memory game state. The account
 ID is a compact unique integer beginning at 1 and also serves as the numeric
 item owner `uid`. Existing account IDs are compacted on load, with `TrangBi.uid`
 remapped to match; new accounts receive the next ID. Item IDs start after the largest
@@ -38,11 +38,17 @@ Equipment rows are written by item ID, and an equipped horse restores its
 appearance so the character enters the game riding it.
 
 Create the `TrangBi` tab with headers `id, uid, item, s, option, stt, gia, time` and
-deploy the matching `../apps-script/Code.gs`. It stores equipment options as
-attribute-id/value pairs and syncs items in the bag, equipped slots, vaults,
-and market stalls. Market rows retain their price and listing timestamp. Ground
-drops remain in RAM and are omitted from Sheets. See `../apps-script/README.md`
-for the status values and item details that are not in these eight columns.
+deploy the matching `../apps-script/Code.gs`. Apps Script creates `VatPham`
+automatically on the first save; it has `uid` followed by dynamically managed
+`i-<type>-<itemId>` columns (some special items have an extra numeric segment), sorted numerically. Each cell stores the counts in
+inventory, main vault, and Tử Mẫu bag, using `n`, `n|r`, or `n|r|t` notation.
+The server keeps its normal item-list RAM model and converts to/from this matrix
+at snapshot/boot. `TrangBi` continues to preserve individual equipment and
+non-stackable item details. It stores equipment options as attribute-id/value
+pairs and syncs items in equipped slots, expanded vaults, and market stalls.
+Market rows retain their price and listing timestamp. Ground drops remain in
+RAM and are omitted from Sheets. See `../apps-script/README.md` for status
+values and item details that are not stored in `VatPham`.
 `TrangBi.item` stores the compact sample key `type-id` (for example `1-16`);
 legacy keys such as `meleeweapon:16` remain readable and are rewritten in the
 compact format on the next snapshot.
