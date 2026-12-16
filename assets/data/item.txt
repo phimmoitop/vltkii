@@ -1,0 +1,430 @@
+1|Thổ địa phù:townportal:1
+
+2|Kim Sáng Dược:potion:1
+3|Hồi Thiên đan:potion:4
+4|Cửu Chuyển Hoàn Hồn đan:potion:5
+
+5|Ngưng Thần Đan:potion:6
+6|Đại Bổ tán:potion:9
+7|Ô đầu Hoàn thần đan:potion:10
+
+8|Thừa Tiên Mật:potion:11
+9|Thất Khiếu Bổ tâm đan:potion:14
+10|Ngũ Hoa Ngọc Lộ Hoàn:potion:15
+
+11|Hồi Thiên Tái Tạo Đơn:potion:44
+
+
+12|Trường Mệnh hoàn:ms:1
+13|Gia Bào hoàn:ms:2
+14|Đại Lực hoàn:ms:3
+15|Cao Thiểm hoàn:ms:4
+16|Cao Trung hoàn:ms:5
+17|Phi Tốc hoàn:ms:6
+18|Băng Phòng hoàn:ms:7
+19|Lôi Phòng hoàn:ms:8
+20|Hỏa Phòng hoàn:ms:9
+21|Độc Phòng hoàn:ms:10
+22|Nội Phổ hoàn:ms:117
+23|Nội Độc hoàn:ms:118
+24|Nội Băng hoàn:ms:119
+25|Nội Hỏa hoàn:ms:120
+26|Nội Lôi hoàn:ms:121
+
+27|Nhạc Vương Kiếm:qk:195
+28|Lam Thủy Tinh:qk:238
+29|Tử Thủy Tinh:qk:239
+30|Lục Thủy Tinh:qk:240
+31|Tinh Hồng Bảo Thạch:qk:353
+32|Lệnh bài Phong Lăng Độ:qk:489
+33|Nhạc Vương Hồn Thạch:qk:507
+34|Kim Tê:qk:979
+
+35|Pháo Hoa:ms:11
+36|Phi Phong:ms:15
+37|Hoa hồng:ms:20
+38|Tẩy Tủy Kinh:ms:22
+39|Thiết La Hán:ms:23
+40|Võ Lâm Mật Tịch:ms:26
+41|Tụ Tiễn thuật. Bạo Vũ Lê Hoa:ms:27
+42|Hãm Tĩnh thuật.Loạn Hoàn Kích:ms:28
+43|Thái Cực Quyền Phổ. Quyển 3:ms:33
+44|Thái Cực Kiếm Phổ. Quyển 2:ms:34
+45|Vân Long Kích. Mâu pháp:ms:35
+46|Lưu Tinh. Đao pháp:ms:36
+47|Thiên Vương Chùy Pháp. Quyển 1:ms:37
+48|Thiên Vương Thương pháp. Quyển 2:ms:38
+49|Thiên Vương Đao pháp.Quyển 3:ms:39
+50|Thúy Yên đao pháp:ms:40
+51|Thúy Yên song đao:ms:41
+52|Diệt Kiếm Mật Tịch:ms:42
+53|Nga Mi  Phật Quang Chưởng Mật Tịch:ms:43
+54|Phi Đao thuật. Nhiếp Hồn Nguyệt ảnh:ms:45
+55|Phi Tiêu thuật. Cửu Cung Phi Tinh:ms:46
+56|Ngũ Độc Chưởng Pháp. Quyển 1:ms:47
+57|Ngũ Độc Đao pháp. Quyển 2:ms:48
+58|Ngũ Độc Nhiếp Tâm thuật. Quyển 3:ms:49
+59|Ngự Phong thuật:ms:50
+60|Ngự Lôi thuật:ms:51
+61|Ngự Tâm thuật:ms:52
+62|Nhiếp Hồn. Chú thuật:ms:53
+63|Cái Bang chưởng pháp:ms:54
+64|Cái Bang côn pháp:ms:55
+65|Thiếu Lâm Quyền Pháp. Quyển 1:ms:56
+66|Thiếu Lâm Côn pháp. Quyển 2:ms:57
+67|Thiếu Lâm Đao pháp. Quyển 3:ms:58
+68|Phổ Độ Mật Tịch:ms:59
+
+
+
+
+69|Phúc Duyên Lộ (Tiểu):ms:122
+70|Phúc Duyên Lộ (Trung):ms:123
+71|Phúc Duyên Lộ (Đại):ms:124
+72|Bách Quả Lộ:ms:73
+73|Thiên sơn  Bảo Lộ:ms:72
+74|Quế Hoa Tửu:ms:125
+75|Tiên Thảo Lộ:ms:71
+
+76|Vé số Hoàng Kim:ms:76
+77|Hoàng Kim Bảo Hạp:ms:69
+
+
+78|Bí quyết kỹ năng cấp 120:ms:1125
+79|Bạch Câu Hoàn Đặc Biệt:ms:1157
+80|Tiên Thảo Lộ đặc biệt:ms:1181
+81|Hộp lễ vật vượt ải:ms:1392
+82|Tử Mẫu Lệnh:ms:1427
+83|Phong Lăng Truyền Tống Lệnh:ms:1448
+84|Anh Hùng Thiếp:ms:1604
+85|Hình nhân:ms:1605
+86|Viêm Đế Lệnh:ms:1617
+87|Thiết La Hán Lễ Bao:ms:1665
+88|Tín vật môn phái:ms:1670
+
+89|Mã bài - Xích thố:ms:2328
+90|Mã bài - Đích Lô:ms:2329
+91|Mã bài - Tuyệt ảnh:ms:2330
+92|Mã bài - Ô Vân Đạp Tuyết:ms:2331
+93|Mã bài - Chiếu Dạ Ngọc Sư Tử:ms:2332
+94|Mã bài - Bôn Tiêu:ms:2333
+95|Mã bài - Phiên Vũ:ms:2334
+96|Sát Thủ Giản lễ hộp:ms:2339
+97|Nhạc Vương Kiếm lễ bao:ms:2340
+98|Huyền Thiên Chùy:ms:2348
+99|Huyền Thiên Cẩm Nang:ms:2355
+100|Hoán Tính Lệnh:ms:2371
+101|Bảo rương thần bí của Dã Tẩu:ms:2374
+102|Mã bài - Phi Vân:ms:2396
+103|Phú quý cẩm hạp:ms:2402
+104|Đại Thành Bí Kíp 90:ms:2424
+105|Đại Thành Bí Kíp 120:ms:2425
+
+106|Huyền Tinh Khoáng Thạch cấp 1:ms:147:1
+107|Huyền Tinh Khoáng Thạch cấp 2:ms:147:2
+108|Huyền Tinh Khoáng Thạch cấp 3:ms:147:3
+109|Huyền Tinh Khoáng Thạch cấp 4:ms:147:4
+110|Huyền Tinh Khoáng Thạch cấp 5:ms:147:5
+111|Huyền Tinh Khoáng Thạch cấp 6:ms:147:6
+112|Huyền Tinh Khoáng Thạch cấp 7:ms:147:7
+113|Huyền Tinh Khoáng Thạch cấp 8:ms:147:8
+114|Chiến cổ:ms:156
+115|Lệnh Bài:ms:157
+116|Tống Kim Ngoại Phổ hoàn:ms:178
+117|Tống Kim Ngoại Độc hoàn:ms:179
+118|Tống Kim Ngoại Băng hoàn:ms:180
+119|Tống Kim Nội Phổ hoàn:ms:181
+120|Tống Kim Nội Độc hoàn:ms:182
+121|Tống Kim Nội Băng hoàn:ms:183
+122|Tống Kim Nội Hỏa hoàn:ms:184
+123|Tống Kim Nội Lôi hoàn:ms:185
+124|Tống Kim Trường Mệnh hoàn:ms:186
+125|Tống Kim Gia Bào hoàn:ms:187
+126|Tống Kim Phi Tốc hoàn:ms:190
+127|Tống Kim Phổ Phòng hoàn:ms:191
+128|Mật đồ thần bí:ms:196
+129|Thần bí đồ chí:ms:206
+130|Thần Bí Lộ Chí:ms:213
+131|Càn Khôn Tạo Hóa Đan (đại):ms:215
+132|Càn Khôn Tạo Hóa Đan (trung):ms:216
+133|Càn Khôn Tạo Hóa Đan (tiểu):ms:217
+134|Sát Thủ lệnh:ms:399
+135|Sát Thủ lệnh cấp 20 (Kim):ms:399:20:0
+136|Sát Thủ lệnh cấp 20 (Mộc):ms:399:20:1
+137|Sát Thủ lệnh cấp 20 (Thủy):ms:399:20:2
+138|Sát Thủ lệnh cấp 20 (Hỏa):ms:399:20:3
+139|Sát Thủ lệnh cấp 20 (Thổ):ms:399:20:4
+140|Sát Thủ lệnh cấp 30 (Kim):ms:399:30:0
+141|Sát Thủ lệnh cấp 30 (Mộc):ms:399:30:1
+142|Sát Thủ lệnh cấp 30 (Thủy):ms:399:30:2
+143|Sát Thủ lệnh cấp 30 (Hỏa):ms:399:30:3
+144|Sát Thủ lệnh cấp 30 (Thổ):ms:399:30:4
+145|Sát Thủ lệnh cấp 40 (Kim):ms:399:40:0
+146|Sát Thủ lệnh cấp 40 (Mộc):ms:399:40:1
+147|Sát Thủ lệnh cấp 40 (Thủy):ms:399:40:2
+148|Sát Thủ lệnh cấp 40 (Hỏa):ms:399:40:3
+149|Sát Thủ lệnh cấp 40 (Thổ):ms:399:40:4
+150|Sát Thủ lệnh cấp 50 (Kim):ms:399:50:0
+151|Sát Thủ lệnh cấp 50 (Mộc):ms:399:50:1
+152|Sát Thủ lệnh cấp 50 (Thủy):ms:399:50:2
+153|Sát Thủ lệnh cấp 50 (Hỏa):ms:399:50:3
+154|Sát Thủ lệnh cấp 50 (Thổ):ms:399:50:4
+155|Sát Thủ lệnh cấp 60 (Kim):ms:399:60:0
+156|Sát Thủ lệnh cấp 60 (Mộc):ms:399:60:1
+157|Sát Thủ lệnh cấp 60 (Thủy):ms:399:60:2
+158|Sát Thủ lệnh cấp 60 (Hỏa):ms:399:60:3
+159|Sát Thủ lệnh cấp 60 (Thổ):ms:399:60:4
+160|Sát Thủ lệnh cấp 70 (Kim):ms:399:70:0
+161|Sát Thủ lệnh cấp 70 (Mộc):ms:399:70:1
+162|Sát Thủ lệnh cấp 70 (Thủy):ms:399:70:2
+163|Sát Thủ lệnh cấp 70 (Hỏa):ms:399:70:3
+164|Sát Thủ lệnh cấp 70 (Thổ):ms:399:70:4
+165|Sát Thủ lệnh cấp 80 (Kim):ms:399:80:0
+166|Sát Thủ lệnh cấp 80 (Mộc):ms:399:80:1
+167|Sát Thủ lệnh cấp 80 (Thủy):ms:399:80:2
+168|Sát Thủ lệnh cấp 80 (Hỏa):ms:399:80:3
+169|Sát Thủ lệnh cấp 80 (Thổ):ms:399:80:4
+170|Sát Thủ lệnh cấp 90 (Kim):ms:399:90:0
+171|Sát Thủ lệnh cấp 90 (Mộc):ms:399:90:1
+172|Sát Thủ lệnh cấp 90 (Thủy):ms:399:90:2
+173|Sát Thủ lệnh cấp 90 (Hỏa):ms:399:90:3
+174|Sát Thủ lệnh cấp 90 (Thổ):ms:399:90:4
+175|Sát Thủ lệnh cấp 100 (Kim):ms:399:100:0
+176|Sát Thủ lệnh cấp 100 (Mộc):ms:399:100:1
+177|Sát Thủ lệnh cấp 100 (Thủy):ms:399:100:2
+178|Sát Thủ lệnh cấp 100 (Hỏa):ms:399:100:3
+179|Sát Thủ lệnh cấp 100 (Thổ):ms:399:100:4
+180|Sát Thủ lệnh cấp 110 (Kim):ms:399:110:0
+181|Sát Thủ lệnh cấp 110 (Mộc):ms:399:110:1
+182|Sát Thủ lệnh cấp 110 (Thủy):ms:399:110:2
+183|Sát Thủ lệnh cấp 110 (Hỏa):ms:399:110:3
+184|Sát Thủ lệnh cấp 110 (Thổ):ms:399:110:4
+185|Sát Thủ lệnh cấp 120 (Kim):ms:399:120:0
+186|Sát Thủ lệnh cấp 120 (Mộc):ms:399:120:1
+187|Sát Thủ lệnh cấp 120 (Thủy):ms:399:120:2
+188|Sát Thủ lệnh cấp 120 (Hỏa):ms:399:120:3
+189|Sát Thủ lệnh cấp 120 (Thổ):ms:399:120:4
+190|Sát Thủ lệnh cấp 130 (Kim):ms:399:130:0
+191|Sát Thủ lệnh cấp 130 (Mộc):ms:399:130:1
+192|Sát Thủ lệnh cấp 130 (Thủy):ms:399:130:2
+193|Sát Thủ lệnh cấp 130 (Hỏa):ms:399:130:3
+194|Sát Thủ lệnh cấp 130 (Thổ):ms:399:130:4
+195|Sát Thủ lệnh cấp 140 (Kim):ms:399:140:0
+196|Sát Thủ lệnh cấp 140 (Mộc):ms:399:140:1
+197|Sát Thủ lệnh cấp 140 (Thủy):ms:399:140:2
+198|Sát Thủ lệnh cấp 140 (Hỏa):ms:399:140:3
+199|Sát Thủ lệnh cấp 140 (Thổ):ms:399:140:4
+200|Sát Thủ lệnh cấp 150 (Kim):ms:399:150:0
+201|Sát Thủ lệnh cấp 150 (Mộc):ms:399:150:1
+202|Sát Thủ lệnh cấp 150 (Thủy):ms:399:150:2
+203|Sát Thủ lệnh cấp 150 (Hỏa):ms:399:150:3
+204|Sát Thủ lệnh cấp 150 (Thổ):ms:399:150:4
+205|Sát Thủ lệnh cấp 160 (Kim):ms:399:160:0
+206|Sát Thủ lệnh cấp 160 (Mộc):ms:399:160:1
+207|Sát Thủ lệnh cấp 160 (Thủy):ms:399:160:2
+208|Sát Thủ lệnh cấp 160 (Hỏa):ms:399:160:3
+209|Sát Thủ lệnh cấp 160 (Thổ):ms:399:160:4
+210|Sát Thủ lệnh cấp 170 (Kim):ms:399:170:0
+211|Sát Thủ lệnh cấp 170 (Mộc):ms:399:170:1
+212|Sát Thủ lệnh cấp 170 (Thủy):ms:399:170:2
+213|Sát Thủ lệnh cấp 170 (Hỏa):ms:399:170:3
+214|Sát Thủ lệnh cấp 170 (Thổ):ms:399:170:4
+215|Sát Thủ lệnh cấp 180 (Kim):ms:399:180:0
+216|Sát Thủ lệnh cấp 180 (Mộc):ms:399:180:1
+217|Sát Thủ lệnh cấp 180 (Thủy):ms:399:180:2
+218|Sát Thủ lệnh cấp 180 (Hỏa):ms:399:180:3
+219|Sát Thủ lệnh cấp 180 (Thổ):ms:399:180:4
+220|Sát Thủ lệnh cấp 190 (Kim):ms:399:190:0
+221|Sát Thủ lệnh cấp 190 (Mộc):ms:399:190:1
+222|Sát Thủ lệnh cấp 190 (Thủy):ms:399:190:2
+223|Sát Thủ lệnh cấp 190 (Hỏa):ms:399:190:3
+224|Sát Thủ lệnh cấp 190 (Thổ):ms:399:190:4
+225|Sát Thủ lệnh cấp 200 (Kim):ms:399:200:0
+226|Sát Thủ lệnh cấp 200 (Mộc):ms:399:200:1
+227|Sát Thủ lệnh cấp 200 (Thủy):ms:399:200:2
+228|Sát Thủ lệnh cấp 200 (Hỏa):ms:399:200:3
+229|Sát Thủ lệnh cấp 200 (Thổ):ms:399:200:4
+230|Sát thủ giản cấp 20:ms:400:20
+231|Sát thủ giản cấp 20:ms:400:20:0
+232|Sát thủ giản cấp 20:ms:400:20:1
+233|Sát thủ giản cấp 20:ms:400:20:2
+234|Sát thủ giản cấp 20:ms:400:20:3
+235|Sát thủ giản cấp 20:ms:400:20:4
+236|Sát thủ giản cấp 30:ms:400:30
+237|Sát thủ giản cấp 30:ms:400:30:0
+238|Sát thủ giản cấp 30:ms:400:30:1
+239|Sát thủ giản cấp 30:ms:400:30:2
+240|Sát thủ giản cấp 30:ms:400:30:3
+241|Sát thủ giản cấp 30:ms:400:30:4
+242|Sát thủ giản cấp 40:ms:400:40
+243|Sát thủ giản cấp 40:ms:400:40:0
+244|Sát thủ giản cấp 40:ms:400:40:1
+245|Sát thủ giản cấp 40:ms:400:40:2
+246|Sát thủ giản cấp 40:ms:400:40:3
+247|Sát thủ giản cấp 40:ms:400:40:4
+248|Sát thủ giản cấp 50:ms:400:50
+249|Sát thủ giản cấp 50:ms:400:50:0
+250|Sát thủ giản cấp 50:ms:400:50:1
+251|Sát thủ giản cấp 50:ms:400:50:2
+252|Sát thủ giản cấp 50:ms:400:50:3
+253|Sát thủ giản cấp 50:ms:400:50:4
+254|Sát thủ giản cấp 60:ms:400:60
+255|Sát thủ giản cấp 60:ms:400:60:0
+256|Sát thủ giản cấp 60:ms:400:60:1
+257|Sát thủ giản cấp 60:ms:400:60:2
+258|Sát thủ giản cấp 60:ms:400:60:3
+259|Sát thủ giản cấp 60:ms:400:60:4
+260|Sát thủ giản cấp 70:ms:400:70
+261|Sát thủ giản cấp 70:ms:400:70:0
+262|Sát thủ giản cấp 70:ms:400:70:1
+263|Sát thủ giản cấp 70:ms:400:70:2
+264|Sát thủ giản cấp 70:ms:400:70:3
+265|Sát thủ giản cấp 70:ms:400:70:4
+266|Sát thủ giản cấp 80:ms:400:80
+267|Sát thủ giản cấp 80:ms:400:80:0
+268|Sát thủ giản cấp 80:ms:400:80:1
+269|Sát thủ giản cấp 80:ms:400:80:2
+270|Sát thủ giản cấp 80:ms:400:80:3
+271|Sát thủ giản cấp 80:ms:400:80:4
+272|Sát thủ giản cấp 90:ms:400:90
+273|Sát thủ giản cấp 90:ms:400:90:0
+274|Sát thủ giản cấp 90:ms:400:90:1
+275|Sát thủ giản cấp 90:ms:400:90:2
+276|Sát thủ giản cấp 90:ms:400:90:3
+277|Sát thủ giản cấp 90:ms:400:90:4
+278|Sát thủ giản cấp 100:ms:400:100
+279|Sát thủ giản cấp 100:ms:400:100:0
+280|Sát thủ giản cấp 100:ms:400:100:1
+281|Sát thủ giản cấp 100:ms:400:100:2
+282|Sát thủ giản cấp 100:ms:400:100:3
+283|Sát thủ giản cấp 100:ms:400:100:4
+284|Sát thủ giản cấp 110:ms:400:110
+285|Sát thủ giản cấp 110:ms:400:110:0
+286|Sát thủ giản cấp 110:ms:400:110:1
+287|Sát thủ giản cấp 110:ms:400:110:2
+288|Sát thủ giản cấp 110:ms:400:110:3
+289|Sát thủ giản cấp 110:ms:400:110:4
+290|Sát thủ giản cấp 120:ms:400:120
+291|Sát thủ giản cấp 120:ms:400:120:0
+292|Sát thủ giản cấp 120:ms:400:120:1
+293|Sát thủ giản cấp 120:ms:400:120:2
+294|Sát thủ giản cấp 120:ms:400:120:3
+295|Sát thủ giản cấp 120:ms:400:120:4
+296|Sát thủ giản cấp 130:ms:400:130
+297|Sát thủ giản cấp 130:ms:400:130:0
+298|Sát thủ giản cấp 130:ms:400:130:1
+299|Sát thủ giản cấp 130:ms:400:130:2
+300|Sát thủ giản cấp 130:ms:400:130:3
+301|Sát thủ giản cấp 130:ms:400:130:4
+302|Sát thủ giản cấp 140:ms:400:140
+303|Sát thủ giản cấp 140:ms:400:140:0
+304|Sát thủ giản cấp 140:ms:400:140:1
+305|Sát thủ giản cấp 140:ms:400:140:2
+306|Sát thủ giản cấp 140:ms:400:140:3
+307|Sát thủ giản cấp 140:ms:400:140:4
+308|Sát thủ giản cấp 150:ms:400:150
+309|Sát thủ giản cấp 150:ms:400:150:0
+310|Sát thủ giản cấp 150:ms:400:150:1
+311|Sát thủ giản cấp 150:ms:400:150:2
+312|Sát thủ giản cấp 150:ms:400:150:3
+313|Sát thủ giản cấp 150:ms:400:150:4
+314|Sát thủ giản cấp 160:ms:400:160
+315|Sát thủ giản cấp 160:ms:400:160:0
+316|Sát thủ giản cấp 160:ms:400:160:1
+317|Sát thủ giản cấp 160:ms:400:160:2
+318|Sát thủ giản cấp 160:ms:400:160:3
+319|Sát thủ giản cấp 160:ms:400:160:4
+320|Sát thủ giản cấp 170:ms:400:170
+321|Sát thủ giản cấp 170:ms:400:170:0
+322|Sát thủ giản cấp 170:ms:400:170:1
+323|Sát thủ giản cấp 170:ms:400:170:2
+324|Sát thủ giản cấp 170:ms:400:170:3
+325|Sát thủ giản cấp 170:ms:400:170:4
+326|Sát thủ giản cấp 180:ms:400:180
+327|Sát thủ giản cấp 180:ms:400:180:0
+328|Sát thủ giản cấp 180:ms:400:180:1
+329|Sát thủ giản cấp 180:ms:400:180:2
+330|Sát thủ giản cấp 180:ms:400:180:3
+331|Sát thủ giản cấp 180:ms:400:180:4
+332|Sát thủ giản cấp 190:ms:400:190
+333|Sát thủ giản cấp 190:ms:400:190:0
+334|Sát thủ giản cấp 190:ms:400:190:1
+335|Sát thủ giản cấp 190:ms:400:190:2
+336|Sát thủ giản cấp 190:ms:400:190:3
+337|Sát thủ giản cấp 190:ms:400:190:4
+338|Sát thủ giản cấp 200:ms:400:200
+339|Sát thủ giản cấp 200:ms:400:200:0
+340|Sát thủ giản cấp 200:ms:400:200:1
+341|Sát thủ giản cấp 200:ms:400:200:2
+342|Sát thủ giản cấp 200:ms:400:200:3
+343|Sát thủ giản cấp 200:ms:400:200:4
+
+344|Kim Chi Chiến Hồn:ms:1686
+345|Mộc Chi Chiến Hồn:ms:1687
+346|Thủy Chi Chiến Hồn:ms:1688
+347|Hỏa Chi Chiến Hồn:ms:1689
+348|Thổ Chi Chiến Hồn:ms:1690
+349|Kim Chi Hộ giáp:ms:1691
+350|Mộc Chi Hộ giáp:ms:1692
+351|Thủy Chi Hộ giáp:ms:1693
+352|Hỏa Chi Hộ giáp:ms:1694
+353|Thổ Chi Hộ giáp:ms:1695
+354|Kim Chi Lợi Nhận:ms:1696
+355|Mộc Chi Lợi Nhận:ms:1697
+356|Thủy Chi Lợi Nhận:ms:1698
+357|Hỏa Chi Lợi Nhận:ms:1699
+358|Thổ Chi Lợi Nhận:ms:1700
+359|Hành quân đơn:ms:1701
+360|Tiểu hoàn đơn:ms:1702
+361|Ngũ Hoa Lộ:ms:1703
+362|Huân công bài Tống Kim:ms:1773
+363|Cẩm nang thay đổi trời đất:ms:1781
+364|Nến Bát Trân Phúc Nguyệt:ms:1817
+365|Bảo rương đồ xanh:ms:1884
+366|Hồng Bao Sum Vầy:ms:2104
+367|Hồng Bao An Khang:ms:2105
+368|Nhất Kỷ Càn Khôn Phù:ms:2126
+369|Thiên Tinh Bạch Câu Hoàn:ms:2183
+370|Càn khôn song tuyệt Bội:ms:2219
+371|Hoán Hình Phù:ms:2224
+372|Bách Niên Trân Lộ:ms:2266
+373|Vạn Niên Trân Lộ:ms:2267
+374|Thiên Niên Trân Lộ:ms:2268
+
+375|Mảnh bản đồ sơn hà xã tắc (150 mảnh):ms:2514
+376|Đại Lực hoàn Lễ bao:ms:2517
+377|Phi tốc hoàn Lễ bao:ms:2520
+378|Hồi thiên tái tạo lễ bao:ms:2527
+379|Kiếm Tâm Hải Đường:ms:2567
+380|Hiệp Hương Thảo:ms:2568
+381|Tình Nghĩa Kim Lan:ms:2569
+382|Duyên Trường Thanh Liên:ms:2570
+383|Thư của Long Nhi:ms:2571
+384|Đỗ Khang Tửu:ms:2572
+385|Tây Hồ Long Tĩnh Trà:ms:2573
+386|Tơ Tằm:ms:2574
+387|Sợi chỉ màu:ms:2575
+388|Trung Dược:ms:2576
+389|Tơ Tằm Hương Bao:ms:2577
+390|Ngũ Sắc Hương Bao:ms:2578
+391|Trung Dược Hương Bao:ms:2579
+392|Đỗ Khang Tửu lễ bao:ms:2580
+393|Chìa Khóa Như ý:ms:2744
+394|Viêm Đế Bí Bảo:ms:2805
+395|Kích Công Trợ Lực Hoàn:ms:2952
+396|Âm Dương Hoạt Huyết Đơn:ms:2953
+397|Dị Dung Bí Thuật:ms:3570
+398|Lệnh bài làm NV Dã Tẩu:ms:5126
+399|Tống Kim Ngoại Hỏa hoàn:ms:9101
+400|Tống Kim Ngoại Lôi hoàn:ms:9102
+401|Ngoại Băng hoàn:ms:9111
+402|Ngoại Hỏa hoàn:ms:9112
+403|Ngoại Lôi hoàn:ms:9113
+404|Ngoại Độc hoàn:ms:9114
+405|Mã bài - Bôn Tiêu (90 ngày):ms:9121
+406|Mã bài - Phiên Vũ (30 ngày):ms:9122
+407|Mộc Nhân Lệnh:ms:30105
+408|Chìa khóa vàng:ms:30191
+
+
+

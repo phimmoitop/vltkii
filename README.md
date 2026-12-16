@@ -40,7 +40,8 @@ appearance so the character enters the game riding it.
 Create the `TrangBi` tab with headers `id, uid, item, s, option, stt, gia, time` and
 deploy the matching `../apps-script/Code.gs`. Apps Script creates `VatPham`
 automatically on the first save; it has `uid` followed by dynamically managed
-`i-<type>-<itemId>` columns (some special items have an extra numeric segment), sorted numerically. Each cell stores the counts in
+numeric item columns in the form `i-<id>` (for example `i-1`, `i-2`), using
+the sequential IDs in the project `item.txt`, sorted in ascending ID order. Each cell stores the counts in
 inventory, main vault, and Tử Mẫu bag, using `n`, `n|r`, or `n|r|t` notation.
 The server keeps its normal item-list RAM model and converts to/from this matrix
 at snapshot/boot. `TrangBi` continues to preserve individual equipment and

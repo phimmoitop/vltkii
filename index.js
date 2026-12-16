@@ -23,23 +23,34 @@ const ITEM_TYPE = new Map((ITEM_PACK.items || []).map((item) => [item.k, item.t]
 const ITEM_LEVEL = new Map((ITEM_PACK.items || []).map((item) => [item.k, item.lv || 1]));
 const ITEM_SIZE = new Map((ITEM_PACK.items || []).map((item) => [item.k, item.c || [1, 1]]));
 const ITEM_LOOK = new Map((ITEM_PACK.items || []).filter((item) => item.g && item.id != null).map((item) => [item.k, [item.g, item.id]]));
-const THUOC_ITEMS = require("./assets/data/thuoc.json").items || {};
-const VAT_PHAM_ITEMS = require("./assets/data/vat-pham.json").items || {};
-const KTC_PACK = require("./assets/data/ky-tran-cac.json");
-const STACKABLE_ITEMS = new Set([
-  ...Object.keys(THUOC_ITEMS), ...Object.keys(VAT_PHAM_ITEMS),
-  ...Object.entries(KTC_PACK.items || {}).filter(([, item]) => !item.kc && (!item.dung || item.dung.loai !== "leBao")).map(([key]) => key),
-]);
-// Mã mẫu duy nhất: trang bị dùng type-id của catalog (ví dụ meleeweapon:16 -> 1-16).
-// Vật phẩm xếp chồng ngoài item-pack dùng type riêng để tránh trùng ID số: potion=12,
-// townportal=13, item thường ms=14, qk=15 (ms có mã phụ giữ thêm thành phần số).
+// TrangBi vẫn dùng mã type-id cũ. VatPham dùng ID tuần tự từ item.txt làm mã chung
+// cho server và Apps Script; file gốc ở thư mục dự án, bản sao nằm trong assets/data
+// để được mang theo khi server được deploy riêng.
 const ITEM_CODE = new Map((ITEM_PACK.items || []).map((item) => [item.k, `${Number(item.t) + 1}-${item.k.slice(item.k.lastIndexOf(":") + 1)}`]));
-const STACK_TYPE = { potion: 12, townportal: 13, ms: 14, qk: 15 };
-for (const key of STACKABLE_ITEMS) if (!ITEM_CODE.has(key)) {
-  const [prefix, ...ids] = key.split(":");
-  if (STACK_TYPE[prefix] && ids.length && ids.every((id) => /^\d+$/.test(id))) ITEM_CODE.set(key, `${STACK_TYPE[prefix]}-${ids.join("-")}`);
-}
 const ITEM_KEY = new Map([...ITEM_CODE].map(([key, code]) => [code, key]));
+function loadVatPhamIds() {
+  const files = [path.join(__dirname, "..", "item.txt"), path.join(__dirname, "assets", "data", "item.txt")];
+  const source = files.find((file) => fs.existsSync(file));
+  if (!source) throw new Error("Không tìm thấy item.txt để nạp ID VatPham");
+  const byKey = new Map(), byId = new Map();
+  for (const [lineNo, line] of fs.readFileSync(source, "utf8").split(/\r?\n/).entries()) {
+    if (!line.trim()) continue;
+    const split = line.indexOf("|");
+    const code = split < 0 ? "" : line.slice(0, split).trim();
+    const label = split < 0 ? "" : line.slice(split + 1).trim();
+    const sep = label.indexOf(":");
+    const id = Number(code), key = sep < 0 ? "" : label.slice(sep + 1).trim();
+    if (!Number.isSafeInteger(id) || id < 1 || !key || byId.has(id) || byKey.has(key)) throw new Error(`item.txt dòng ${lineNo + 1} không hợp lệ hoặc bị trùng`);
+    byId.set(id, key); byKey.set(key, id);
+  }
+  if (!byId.size) throw new Error("item.txt chưa có mã vật phẩm");
+  return { byKey, byId };
+}
+const VAT_PHAM_IDS = loadVatPhamIds();
+const VAT_PHAM_ID_BY_KEY = VAT_PHAM_IDS.byKey;
+const VAT_PHAM_KEY_BY_ID = VAT_PHAM_IDS.byId;
+const STACKABLE_ITEMS = new Set(VAT_PHAM_ID_BY_KEY.keys());
+const VAT_PHAM_PREFIXES = new Set(["potion", "townportal", "ms", "qk"]);
 const ITEM_STACK_RULES = (require("./cau-hinh.json").thuoc || {});
 const ITEM_SLOT = { 0: "Weapon", 1: "Weapon", 2: "Cloth", 3: "Ring1", 4: "Necklace", 5: "Shoes", 6: "Sash", 7: "Cap", 8: "Bangle", 9: "Pendant", 10: "Horse" };
 const ATTRS = require("./assets/data/attr.json").attrs || [];
@@ -301,9 +312,14 @@ function vatPhamRowsFromAccounts(accounts) {
     const counts = {}, h = Array.isArray(account.nv) ? account.nv[0] : null;
     const add = (list, location) => {
       for (const it of list || []) {
-        if (!it || !STACKABLE_ITEMS.has(it.k)) continue;
-        const code = ITEM_CODE.get(it.k);
-        if (!code) continue;
+        if (!it) continue;
+        if (!STACKABLE_ITEMS.has(it.k)) {
+          const prefix = String(it.k || '').split(':', 1)[0];
+          if (VAT_PHAM_PREFIXES.has(prefix)) throw new Error(`VatPham: vật phẩm ${it.k} chưa có trong item.txt`);
+          continue;
+        }
+        const code = VAT_PHAM_ID_BY_KEY.get(it.k);
+        if (!code) throw new Error(`VatPham: thiếu ID cho ${it.k} trong item.txt`);
         const qty = Math.max(0, Math.floor(Number(it.n) || 1));
         if (!qty) continue;
         const value = counts[code] || (counts[code] = [0, 0, 0]);
@@ -347,8 +363,8 @@ function restoreVatPham(accounts, rows, { replaceLegacy = false } = {}) {
     }
     const counts = row.counts || {};
     for (const [rawCode, value] of Object.entries(counts)) {
-      const code = String(rawCode).replace(/^i-/, ""), key = ITEM_KEY.get(code);
-      if (!key || !STACKABLE_ITEMS.has(key)) throw new Error(`VatPham ${uid}: mã mẫu không hợp lệ i-${code}`);
+      const code = String(rawCode).replace(/^i-/, ""), id = Number(code), key = VAT_PHAM_KEY_BY_ID.get(id);
+      if (!Number.isSafeInteger(id) || !key) throw new Error(`VatPham ${uid}: mã mẫu không hợp lệ i-${code}`);
       if (!Array.isArray(value) || value.length !== 3 || value.some((n) => !Number.isSafeInteger(Number(n)) || Number(n) < 0)) throw new Error(`VatPham ${uid}, i-${code}: số lượng không hợp lệ`);
       for (const [location, list] of [[0, (h.bag ||= [])], [1, (h.ruong ||= [])], [2, (h.tuiTM ||= [])]]) {
         let remaining = Number(value[location]);
