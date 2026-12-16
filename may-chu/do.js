@@ -747,7 +747,7 @@ function chuan(h) {
     let kb = voiKhoa(o.kbh); // khóa bảo hiểm (anh 05/11) — giữ cho mọi loại món
     // khóa có hạn (anh 11/11 — KBH_TAM): còn hạn giữ cả giờ mở khóa; hết hạn bỏ khóa + ghi tên để nhịp báo
     if ((o.kbh | 0) === KBH_TAM && +o.kbhHet > 0) { if (+o.kbhHet <= t0) { kb = {}; moKhoa.push(tenMon(o).trim()); } else kb = { kbh: KBH_TAM, kbhHet: +o.kbhHet }; }
-    if (x.thuoc || x.phu) { const n = clamp(o.n | 0, 0, chongMax(o.k)); return n ? { u, k: o.k, n, ...kb, ...(o.tk && x.thuoc ? { tk: 1 } : {}), ...at } : null; }
+    if (x.thuoc || x.phu) { const so = Number(o.n), n = clamp(Number.isSafeInteger(so) ? Math.max(0, so) : 0, 0, chongMax(o.k)); return n ? { u, k: o.k, n, ...kb, ...(o.tk && x.thuoc ? { tk: 1 } : {}), ...at } : null; }
     if (x.ktc) { // Kỳ Trân Các: chồng n món; lễ bao Hồi Thiên: 1 bao, con = số viên còn
       if (laLeBao(o)) { const con = clamp(o.con ?? x.dung.so, 0, x.dung.so); return con ? { u, k: o.k, n: 1, con, ...kb, ...at } : null; }
       // Kim Tê (anh 31/10): con = điểm độ bền còn của viên đang dùng (chưa dùng: đủ dung.ben), các viên khác trong chồng còn đủ
@@ -808,7 +808,7 @@ function chuan(h) {
   // món có chồng riêng (thuoc.chongRieng — anh 02/11: Mật đồ thần bí tới 9999; khuya: Sát Thủ lệnh / giản): dồn các chồng sẵn có 1 lần — túi,
   // rương, rương mở rộng, túi tử mẫu (chongV 2; bản 1 chỉ dồn túi), sau đó tự tách ra vẫn giữ nguyên
   // chongV 3 (anh 09/11 "sát thủ lệnh đang bị phân hóa cấp độ, thành ra rất chật rương"): Sát Thủ lệnh mọi cấp, mọi hệ đã đổi về 1 khóa ms:399 (doi) -> dồn lại 1 lần
-  if ((h.chongV | 0) < 3) { for (const L of [h.bag, h.ruong, ...(h.ruongPhu || []), ...(h.tuiTM ? [h.tuiTM] : [])]) for (const k of new Set(L.map((o) => o.k))) if (chongRieng(k)) donChongL(L, k); h.chongV = 3; }
+  if ((h.chongV | 0) < (TC.chongV | 0 || 4)) { for (const L of [h.bag, h.ruong, ...(h.ruongPhu || []), ...(h.tuiTM ? [h.tuiTM] : [])]) for (const k of new Set(L.map((o) => o.k))) if (chongRieng(k)) donChongL(L, k); h.chongV = TC.chongV | 0 || 4; }
   if (moKhoa.length) h.kbhMoTin = [...(Array.isArray(h.kbhMoTin) ? h.kbhMoTin : []), ...moKhoa].slice(-20); // nhịp (api.js) báo + gửi túi mới rồi xóa
   const ngMoi = !h.ngV; h.ngV = 1; // nguồn gốc món: đã gắn "cu" cho đồ có từ trước
   return ngMoi || JSON.stringify([h.bag, h.equip, h.looks, h.uN, h.ruong, h.tienRuong, h.ruongPhu, h.books, h.sachV, h.tuiTM, h.chongV]) !== truoc;
