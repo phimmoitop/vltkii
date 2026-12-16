@@ -63,8 +63,8 @@ const NG = require("./nguon-mon"); // nguồn gốc món: mã riêng + nơi sinh
 const CHR = doc("assets/data/char.json"), MS = doc("assets/data/mobstats.json"), CFG = require("./cau-hinh-qt").apDung(doc("cau-hinh.json")); // + phần quản trị sửa ở F10 → Cấu hình (du-lieu/cau-hinh-qt.json — anh 11/11)
 const THUOC = doc("assets/data/thuoc.json"), TC = CFG.thuoc || { chongToiDa: 60, muaToiDa: 60, banLai: 0.5 };
 // Giá mua thuốc do server quyết định; không lấy giá từ payload client.
-const GIA_THUOC = Object.freeze({ "potion:1": 50, "potion:4": 500, "potion:5": 2000, "potion:6": 50, "potion:9": 500, "potion:10": 2000, "potion:11": 80, "potion:12": 150, "potion:13": 375, "potion:14": 750, "potion:15": 3000 });
-const THUOC_CU = Object.freeze({ "potion:2": "potion:1", "potion:3": "potion:1", "potion:7": "potion:6", "potion:8": "potion:6" });
+const GIA_THUOC = Object.freeze({ "potion:1": 50, "potion:4": 500, "potion:5": 2000, "potion:6": 50, "potion:9": 500, "potion:10": 2000, "potion:11": 80, "potion:14": 750, "potion:15": 3000 });
+const THUOC_CU = Object.freeze({ "potion:2": "potion:1", "potion:3": "potion:1", "potion:7": "potion:6", "potion:8": "potion:6", "potion:12": "potion:11", "potion:13": "potion:11" });
 const TD = CFG.trenDat || { giay: 133, toiDa: 100 };
 const MAPS = doc("assets/web/map/map.json"), FULL = (() => { try { return doc("assets/web/map/full/index.json"); } catch { return null; } })();
 

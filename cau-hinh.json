@@ -1011,7 +1011,7 @@
       }
     ]
   },
-  "_thuongCap": "Thưởng thăng cấp (anh 02/11 — phác đồ anh duyệt + Huyền Thiên Chùy tăng dần từ mốc 60): Nhận thưởng → Thưởng thăng cấp, mỗi mốc nhận 1 lần mỗi nhân vật, đủ cấp là nhận (đã qua mốc nhận bù). moc = [{ cap, tien (lượng), xu, do: [[mã, số]], chon: [[mã, số], …] (bốc ngẫu nhiên 1 món) }] — mã món xem assets/data/ky-tran-cac.json / thuoc.json. Thuốc chỉ phát tới đủ số mang tối đa. may-chu/thuong-cap.js. Sửa xong khởi động lại máy chủ",
+  "_thuongCap": "Thưởng thăng cấp (quà vật phẩm dùng mã trong item.txt, không khóa; anh 02/11 — phác đồ anh duyệt + Huyền Thiên Chùy tăng dần từ mốc 60): Nhận thưởng → Thưởng thăng cấp, mỗi mốc nhận 1 lần mỗi nhân vật, đủ cấp là nhận (đã qua mốc nhận bù). moc = [{ cap, tien (lượng), xu, do: [[mã, số]], chon: [[mã, số], …] (bốc ngẫu nhiên 1 món) }] — mã món xem assets/data/ky-tran-cac.json / thuoc.json. Thuốc chỉ phát tới đủ số mang tối đa. may-chu/thuong-cap.js. Sửa xong khởi động lại máy chủ",
   "tanThu": {
     "capDuoi": 100,
     "hoiSinhLuc": 50,
