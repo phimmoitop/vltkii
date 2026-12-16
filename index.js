@@ -331,9 +331,14 @@ function restoreVatPham(accounts, rows, { replaceLegacy = false } = {}) {
   const seen = new Set(); let restored = 0;
   for (const row of rows || []) {
     const uid = String(row.uid || ""), account = byUid.get(uid), h = account && account.nv && account.nv[0];
-    if (!h) throw new Error(`VatPham: không tìm thấy nhân vật cho uid ${uid || "(trống)"}`);
+    if (!account) throw new Error(`VatPham: không tìm thấy tài khoản cho uid ${uid || "(trống)"}`);
     if (seen.has(uid)) throw new Error(`VatPham bị trùng uid: ${uid}`);
     seen.add(uid);
+    if (!h) {
+      const hasItems = Object.values(row.counts || {}).some((value) => Array.isArray(value) && value.some((n) => Number(n) > 0));
+      if (hasItems) throw new Error(`VatPham ${uid}: có vật phẩm nhưng tài khoản chưa có nhân vật`);
+      continue;
+    }
     if (replaceLegacy) {
       h.bag = (h.bag || []).filter((it) => !STACKABLE_ITEMS.has(it.k));
       h.ruong = (h.ruong || []).filter((it) => !STACKABLE_ITEMS.has(it.k));
