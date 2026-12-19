@@ -42,6 +42,9 @@ const CB = DO.LUAT.canBang || {};
 // Mob stats are loaded by do.js from the same authoritative data files used by
 // the browser. Shared mobs must never trust the browser's hpMax proposal.
 const MS = DO.mobStats;
+const MONSTER_DATA = require("../assets/data/monsters.json");
+const MONSTERS = MONSTER_DATA.mons || {}, MOB_REACH = MONSTER_DATA.reach || {};
+const MOB_SCALE = 0.75, MOB_TICK = 1000 / 18;
 const CHR = require("../assets/data/char.json"), GOC = require("../assets/data/do-goc.json").items;
 const SKILL_DATA = require("../assets/web/skill/skills.json"), SKDB = SKILL_DATA.skills;
 const VCSK = require("../assets/web/vocong/vocong.json").sk;
@@ -236,13 +239,14 @@ function tuUongUyThac(F, tk) {
 function quaiDanhNguoi(P, m, actor, t) {
   const F = FIGHT.get(actor.tk); if (!F || F.dead || F.hp <= 0) return;
   const M = MS.mobs[m.tpl], S = M && (M.s[m.he] || M.s[M.series]); if (!S) return;
-  const L = Math.max(1, Math.min(MS.maxLevel, m.lv | 0)), ar = Math.max(1, MS.pool[S.ar][L - 1]);
+  const L = Math.max(1, Math.min(MS.maxLevel, m.lv | 0)), ar = m.ar || Math.max(1, MS.pool[S.ar][L - 1]);
   const chance = Math.max(HIT_MIN, Math.min(HIT_MAX, ar + F.C.def > 0 ? (ar * 100) / (ar + F.C.def) : 50));
   let dmg = 0;
   if (Math.random() * 100 < chance) {
-    const lo = MS.pool[S.min][L - 1], hi = MS.pool[S.max][L - 1];
-    const raw = Math.max(1, Math.floor((lo + Math.random() * Math.max(0, hi - lo)) * (+((CFG.manh || {}).satThuong) || 1)));
-    const res = Math.min(95, F.C.res[4] || 0); dmg = Math.max(1, Math.floor(raw * (100 - res) / 100));
+    const lo = m.dmg ? m.dmg[0] : MS.pool[S.min][L - 1], hi = m.dmg ? m.dmg[1] : MS.pool[S.max][L - 1];
+    const raw = Math.max(1, Math.floor(lo + Math.random() * Math.max(0, hi - lo + 1)));
+    const resist = F.C.res[4] || 0, res = resist > 75 ? Math.min(95, 75 + Math.floor((resist - 75) / 10)) : resist;
+    dmg = Math.max(1, Math.floor(raw * (100 - res) / 100));
     F.hp = Math.max(0, F.hp - dmg);
   }
   if (!dmg) return;
@@ -371,6 +375,21 @@ function hpQuai(Z, tpl, lv, he, boss, ta) {
   if (TA && B.mauTinhAnh) hp = Math.round(B.mauTinhAnh * QC_MAU);
   return Math.max(1, Math.min(2e8, hp));
 }
+function chiSoQuai(Z, tpl, lv, he, boss, ta) {
+  const B = (CB.bai && CB.bai[Z.id]) || {}, T = boss && CB.trum && Z.m && Z.m.length ? CB.trum : null;
+  const TA = ta && !boss && CB.ta && CB.ta[Z.id], sid = B.chiSo && MS.mobs[B.chiSo] ? B.chiSo : T ? Z.m[0] : tpl;
+  const M = MS.mobs[sid]; if (!M) return {};
+  const S = M.s[he] || M.s[M.series], L = Math.max(1, Math.min(MS.maxLevel, lv | 0)), def = MONSTERS[tpl] || {};
+  let dmg = [MS.pool[S.min][L - 1], MS.pool[S.max][L - 1]];
+  if (!dmg[0] && !dmg[1] && S.dmg) { const v = Math.max(...Object.values(S.dmg).map((k) => MS.pool[k][L - 1])); dmg = [v, v]; }
+  const multi = (B.satThuong ?? 1) * (T ? T.satThuong ?? 1 : 1) * (TA ? TA.st : 1) * (+((CFG.manh || {}).satThuong) || 1);
+  return { ar: Math.max(1, MS.pool[S.ar][L - 1] * (B.chinhXac ?? 1) * (TA ? TA.ar : 1)),
+    dmg: dmg.map((v) => Math.max(1, Math.round(v * multi))),
+    reach: (MOB_REACH[tpl] || 75) * MOB_SCALE,
+    vision: (def.vis || 400) * MOB_SCALE, active: 700 * MOB_SCALE,
+    run: (def.run || 7) * 18 * MOB_SCALE, walk: (def.run || 7) * 9 * MOB_SCALE,
+    atkGap: 5 * MOB_TICK, def, };
+}
 function sinhServer(P, t) {
   if (!P.trong.size) return;
   const Z = N.ZONES.get(P.bai); if (!Z || !Array.isArray(Z.m) || !Z.m.length) return;
@@ -385,8 +404,9 @@ function sinhServer(P, t) {
     let x, y, tries = 0;
     do { x = Math.round(a.x + (Math.random() * 2 - 1) * 420); y = Math.round(a.y + (Math.random() * 2 - 1) * 280); tries++; }
     while (tries < 20 && [...P.q.values()].some((m) => m.mau > 0 && Math.hypot(m.x - x, m.y - y) < 90));
-    const hp = hpQuai(Z, tpl, lv, he, false, false), uid = ++P.seq;
-    const m = { uid, tpl, lv, he, mau: hp, mauMax: hp, x, y, boss: 0, ta: 0, dmg: new Map(), sinhLuc: t };
+    const hp = hpQuai(Z, tpl, lv, he, false, false), st = chiSoQuai(Z, tpl, lv, he, false, false), uid = ++P.seq;
+    const m = { uid, tpl, lv, he, mau: hp, mauMax: hp, x, y, home: [x, y], ...st,
+      boss: 0, ta: 0, dmg: new Map(), sinhLuc: t, wander: 3000 + Math.random() * 5000 };
     P.q.set(uid, m); P.hpDoi.add(uid); doiDs(P, { them: dongQ(m) });
   }
   P.doi = true;
@@ -399,14 +419,34 @@ function capNhatViTriServer(P, t) {
   const q = [];
   for (const m of P.q.values()) {
     if (m.mau <= 0) continue;
+    const oldTarget = m.muc || "";
+    const home = m.home || (m.home = [m.x, m.y]), dh = Math.hypot(m.x - home[0], m.y - home[1]);
     let a = actors.reduce((best, x) => !best || Math.hypot(x.x - m.x, x.y - m.y) < Math.hypot(best.x - m.x, best.y - m.y) ? x : best, null);
-    const d = Math.hypot(a.x - m.x, a.y - m.y), target = d < 520 ? a.name : "";
-    if (target) {
-      const step = Math.min(Math.max(0, d - 58), 105 * dt);
-      if (d > 0) { m.x = Math.round(m.x + ((a.x - m.x) / d) * step); m.y = Math.round(m.y + ((a.y - m.y) / d) * step); }
+    let d = a ? Math.hypot(a.x - m.x, a.y - m.y) : Infinity;
+    if (m.muc && (dh > m.active || !actors.some((x) => x.name === m.muc))) m.muc = "";
+    if (!m.muc && a && d < (m.vision || 400 * MOB_SCALE) && dh <= (m.active || 700 * MOB_SCALE)) m.muc = a.name;
+    a = actors.find((x) => x.name === m.muc) || null;
+    let target = "";
+    if (m.muc && a) {
+      d = Math.hypot(a.x - m.x, a.y - m.y);
+      if (d > (m.active || 700 * MOB_SCALE)) { m.muc = ""; a = null; }
+      else target = m.muc;
     }
-    if (target !== m.muc) { m.muc = target; m.hit = m.hit || 0; }
-    if (target && d <= 70 && t - (m.atkLuc || 0) >= 1600) { m.atkLuc = t; m.hit = (m.hit || 0) + 1; quaiDanhNguoi(P, m, a, t); }
+    if (target && a) {
+      const speed = m.run || 94.5, stop = (m.reach || 56) + 10;
+      const step = Math.min(Math.max(0, d - stop), speed * dt);
+      if (d > 0) { m.x = Math.round(m.x + ((a.x - m.x) / d) * step); m.y = Math.round(m.y + ((a.y - m.y) / d) * step); }
+    } else if (dh > 30) {
+      const dHome = Math.max(1, dh), step = Math.min(dHome, (m.run || 94.5) * dt);
+      m.x = Math.round(m.x + (home[0] - m.x) / dHome * step); m.y = Math.round(m.y + (home[1] - m.y) / dHome * step);
+    } else {
+      m.wander = (m.wander || 0) - dt * 1000;
+      if (m.wander <= 0) { m.wander = 3000 + Math.random() * 5000; m.wanderTo = [home[0] + (Math.random() * 2 - 1) * 110, home[1] + (Math.random() * 2 - 1) * 55]; }
+      if (m.wanderTo) { const wx = m.wanderTo[0] - m.x, wy = m.wanderTo[1] - m.y, wd = Math.hypot(wx, wy), step = Math.min(wd, (m.walk || 47.25) * dt); if (wd < 2) m.wanderTo = null; else { m.x = Math.round(m.x + wx / wd * step); m.y = Math.round(m.y + wy / wd * step); } }
+    }
+    if (target !== oldTarget) { m.muc = target; m.hit = m.hit || 0; }
+    const atkRate = Math.max(1, +((CFG.manh || {}).tocDanh) || 1);
+    if (target && a && d <= (m.reach || 56) + 30 && t - (m.atkLuc || 0) >= ((m.atkGap || 278) + 600) / atkRate) { m.atkLuc = t; m.hit = (m.hit || 0) + 1; quaiDanhNguoi(P, m, a, t); }
     P.vt.set(m.uid, [m.x, m.y, target]); q.push([m.uid, m.x, m.y, target, m.hit || 0]);
   }
   if (q.length) for (const tk of P.trong.keys()) {
