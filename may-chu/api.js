@@ -139,6 +139,7 @@ const ONL = require("./online"); // Online nhận thưởng — tích lũy thờ
 const TCAP = require("./thuong-cap"); // Thưởng thăng cấp 10 … 150 (anh 02/11)
 const PTH = require("./phan-than"); // Phân Thân — thuê phân thân của người chơi khác (anh 05/11)
 const QC = require("./quai-chung"); // quái chung ở bãi train (anh 02/11 — làm thử Lâm Du Quan; cau-hinh.json quaiChung.bai)
+const AUTO = require("./Auto.js"); // Auto.js: ủy thác đánh trực tiếp trên trạng thái RAM của máy chủ
 const SN = require("./san-nhim"); // Săn Nhím Béo Phì (anh 03/11 — 5 đợt / ngày ở Ba Lăng huyện + Biện Kinh; cau-hinh.json sanNhim)
 const PD = require("./phuc-duyen"); // phúc duyên (anh 31/10 khuya lần 2 — client fuyuan.lua)
 const PQ = require("./phu-quy"); // Phú Quý Cẩm Hạp (anh 03/11 — Thần Tài Biện Kinh, quay số 22:10)
@@ -354,8 +355,8 @@ setInterval(() => {
     try {
       if (U.actor && !TG.dangChoi(tk.ten)) TG.uyThacKhoiPhuc(tk.ten, U.actor);
       TD.giuOnline(tk.ten);
-      const kq = DO.uyThacVe(h);
-      if (kq) doi = true;
+      const autoRun = AUTO.tick(tk.ten, h);
+      if (!autoRun) { const kq = DO.uyThacVe(h); if (kq) doi = true; }
       if (!U.on) { U.chay = 0; doi = true; }
     } catch (e) { console.error("Ủy thác nền:", tk.ten, h.name, e.message); }
   }
@@ -363,7 +364,7 @@ setInterval(() => {
     for (const tk of D.dsTk()) if ((tk.nv || []).some((h) => h && h.uyThac && h.uyThac.chay)) D.ghiTk(tk);
     uyThacLuuLuc = t;
   }
-}, 10000).unref?.();
+}, 250).unref?.();
 // tên nhân vật cấm (anh 10/11: "cấm ng chơi đặt tên nv có chữ GM, ADMIN, cấm đặt từ tục tiễu: Địt, đụ, lồn, cặc, địt mẹ, đụ mẹ, vv") — danh sách ở
 // cau-hinh.json tenCam (thêm từ không cần sửa mã): chua = có trong tên (bỏ dấu cách / chấm / gạch), tu = đúng 1 từ của tên, dauCuoi = đầu hoặc cuối
 // 1 từ ("GMHuy", "Huy_GM" — "Sigma" vẫn đặt được). Từ có dấu so với tên giữ dấu; từ không dấu so với tên bỏ dấu + đổi số giống chữ (Adm1n, L0n).
@@ -491,7 +492,10 @@ function nhip(res, tk, b, trang) {
     for (const it of bao) { TG.thongBao(`${MT.ten(h.name)} ủy thác nhặt được ${MT.thuong(`${DO.tenMon(it)} ${it.d.length} dòng`)}!`); NK.ghi("hiem", tk.ten, h.name, `Ủy thác nhặt ${DO.tenMon(it)} ${it.d.length} dòng`, { mon: [NK.mon(it)] }); }
   }
   if (h && (giet || chet > 0 || uong || nhat || hao)) {
-    if (uong && DO.uong(h, b.uong)) ket.tui = tuiCua(h);
+    if (uong) {
+      const qp = QC.uongServer(tk.ten, h, b.uong); if (qp) ket.qcPlayer = qp;
+      if (DO.uong(h, b.uong)) ket.tui = tuiCua(h);
+    }
     if (hao) { const r = DO.hao(h, b.hao); if (r.doi) ket.tui = tuiCua(h); if (r.sap.length || r.hong.length) ket.hao = { sap: r.sap, hong: r.hong }; }
     if (giet) {
       // quyền quản trị bỏ qua kiểm tra quái (công cụ thử): chỉ khi trang đã mở khóa an toàn — lộ mật khẩu đăng nhập quản trị không đủ (rà soát 10/11)
@@ -565,7 +569,8 @@ function nhip(res, tk, b, trang) {
     // đua ngựa (may-chu/dua-ngua.js nhip, O(1)): đứng ở đường đua 863 mà không còn lượt của mình (đã về đích / đã rời / lượt xong) -> lệnh về Ba Lăng dnDi { z, at } (≤ 1 lần / 5 giây)
     if (s) { let dn = null; try { dn = DN.nhip(tk.ten, o, h, s.zone); } catch (e) { console.error("Đua ngựa — nhịp:", e.message); } if (dn) ket.dnDi = dn; }
     // quái chung ở bãi train (may-chu/quai-chung.js): sát thương khi kênh tức thời chưa mở; thưởng các con đã chết mình có đánh (kèm chỗ rơi)
-    if (b.qcd && s) QC.danh(tk.ten, s.zone, b.qcd);
+    if (s) { const qp = QC.capNhatNguon(tk.ten, h, b.hp, b.mp); if (qp) ket.qcPlayer = qp; }
+    if (b.qcd && s) QC.danh(tk.ten, s.zone, b.qcd, h);
     QC.nvSat(tk.ten, (h.satThu && h.satThu.nv) | 0); // Boss Sát thủ chung (anh 03/11): bản chung có người đang nhận nhiệm vụ boss của bãi -> máy chủ sinh boss
     const qk = QC.nhanThuong(h, tk.ten, key, !!tk.admin);
     if (qk) { if (qk.tui) { delete qk.tui; ket.tui = tuiCua(h); } ket.qcKq = qk; ket.nv = nvCua(h); ghi = true; } // tui: món vào thẳng túi (Boss Sát thủ chung — anh 18/11)
@@ -585,6 +590,11 @@ function nhip(res, tk, b, trang) {
     if (DO.uyThacDo(h, key, s, (ket.kq ? ket.kq.n : 0) + (qk ? qk.n : 0), tk.ten)) ghi = true; // bản quái chung: con mình nhận trọn cũng tính tốc độ giết; tk.ten: tăng ích tổ đội thì không đo
     if (b.ut && h.uyThac && h.uyThac.on) {
       h.uyThac.chay = 1; h.uyThac.lan = Date.now(); h.uyThac.actor = TG.uyThacChap(tk.ten);
+      // Lưu bộ kỹ năng đánh đã học cùng ảnh avatar để vòng nền tiếp tục phát
+      // hiệu ứng chiêu cho người đang ở cùng bản đồ sau khi client rời game.
+      if (h.uyThac.actor) h.uyThac.actor.skills = Object.entries(h.skills || {}).map(([id, lv]) => [+id, lv | 0])
+        .filter(([id, lv]) => lv > 0 && SK.skills[id] && SK.skills[id].target && SK.skills[id].target.enemy && !SK.skills[id].aura)
+        .sort((a, b) => ((SK.skills[b[0]] || {}).req | 0) - ((SK.skills[a[0]] || {}).req | 0)).slice(0, 12);
       online.set(tk.ten, Date.now()); ghi = true;
     }
     { const nq = (ket.kq ? ket.kq.nBh | 0 : 0) + (qk ? qk.nBh | 0 : 0) + (ut ? ut.quai | 0 : 0); if (nq > 0) try { BH.quai(tk.ten, o, h.name, nq); } catch (e) { console.error("Bang hội — quái:", e.message); } } // bang hội đợt 2: 500 con = 10 giá trị, trần 80 / ngày chung ủy thác

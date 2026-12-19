@@ -144,7 +144,8 @@ function nhip(tk, b) {
     // bang hội (anh 14/11): nhãn "Tên bang(Chức)" + phe bang dựng 1 lần ở nhịp của chính người này (bang-hoi.js nhan — tra O(1)); lỗi bang không làm hỏng nhịp
     let bx = null; try { bx = BH().nhan(tk.ten, oNv, h); } catch (e) { console.error("Nhãn bang hội:", e.message); }
     const cc = ccDau(h, t); // vầng trăng Nhất Kỷ / Càn khôn (anh 16/11)
-    ben.set(tk.ten, { ...s, tr, pt, name: h.name, sex: h.sex === "f" ? "f" : "m", series: h.series, fac: h.fac, lvl: h.lvl || s.lvl, lead: h.leadLv || 1, at: t, oNv, ...(tk.admin ? { qt: 1 } : {}), ...(cc ? { cc } : {}), ...(bx ? { bh: bx.bh, bhp: bx.bhp, bid: bx.id, bhc: bx.cv } : {}) }); // qt: tài khoản quản trị (tên vàng kim + vòng sáng — world.js QT_MAU / QT_VONG); bid: mã bang — khu vực bang chỉ thấy người cùng bang (khu-bang.js cungBan)
+    const vitals = cuCungNv && cuCungNv.serverVitals ? { hp: cuCungNv.hp, mp: cuCungNv.mp, serverVitals: 1 } : {};
+    ben.set(tk.ten, { ...s, ...vitals, tr, pt, name: h.name, sex: h.sex === "f" ? "f" : "m", series: h.series, fac: h.fac, lvl: h.lvl || s.lvl, lead: h.leadLv || 1, at: t, oNv, ...(tk.admin ? { qt: 1 } : {}), ...(cc ? { cc } : {}), ...(bx ? { bh: bx.bh, bhp: bx.bhp, bid: bx.id, bhc: bx.cv } : {}) }); // qt: tài khoản quản trị (tên vàng kim + vòng sáng — world.js QT_MAU / QT_VONG); bid: mã bang — khu vực bang chỉ thấy người cùng bang (khu-bang.js cungBan)
     // chỗ đứng theo nhân vật (viTriNv): mốc MỚI NHẤT của chính nhịp này; n tăng mỗi nhịp — npc-gan.js đếm nhịp sau lời gọi để xác nhận cờ đỏ (soát 13/11)
     { const kv = tk.ten + "\u0001" + h.name, cv = VT_NV.get(kv), z = s.tr[s.tr.length - 1] || (cung ? tr[tr.length - 1] : null);
       if (z) VT_NV.set(kv, { zone: s.zone, x: z[1], y: z[2], at: t, n: ((cv && cv.n) | 0) + 1 }); }
@@ -182,6 +183,7 @@ setInterval(() => {
   for (const [tk, b] of ben) {
     const u = b._uyThac;
     if (!u) continue;
+    if (u.serverAuto) continue; // Auto.js owns this actor's movement and combat
     const age = t - u.luc, lap = Math.floor(age / 8000), pha = age % 8000, run = 1400;
     const ease = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
     let dir, x, act, strikes = 0;
@@ -192,12 +194,13 @@ setInterval(() => {
       x = u.x + 100; dir = 6; act = "attack"; strikes = 1 + Math.floor((pha - run) / 850);
     } else if (pha < 5400) {
       const q = ease((pha - 4000) / run);
-      x = u.x + 100 - 200 * q; dx = -200; dir = 2; act = "run";
+      x = u.x + 100 - 200 * q; dir = 2; act = "run";
     } else {
       x = u.x - 100; dir = 2; act = "attack"; strikes = 4 + Math.floor((pha - 5400) / 850);
     }
     const y = u.y, hit = u.hit + lap * 6 + strikes;
-    const m = moc([t, x, y, dir, act, hit, 1, act === "attack" ? 1 : 0,
+    const cast = act === "attack" && strikes > 0 && u.skills && u.skills.length ? u.skills[(lap + strikes - 1) % u.skills.length] : null;
+    const m = moc([t, x, y, dir, act, hit, cast ? 3 : 1, act === "attack" ? 1 : 0,
       x + (dir === 6 ? 55 : -55), y, 1]);
     b.tr.push(m); b.tr = b.tr.slice(-MOC_GIU); b.at = t;
     // Phát vị trí theo cùng kênh WebSocket gom 50 ms như client thật (vtb); client
@@ -205,6 +208,13 @@ setInterval(() => {
     const W = require("./ws"), kn = { ten: tk, zone: b.zone, chung: b.chung };
     W.gomVt(kn, b.name, [m]);
     if (W.coCu()) W.guiBai(b.zone, { t: "vt", ten: b.name, tr: [m] }, kn, true, (nh) => !nh.vtb);
+    // Nhân vật ủy thác không còn client để phát gói chiêu. Phát hiệu ứng
+    // qua cùng kênh và cùng bộ vẽ với chiêu của người chơi, chỉ ở lần ra đòn.
+    if (cast && strikes !== (u.strikes | 0)) {
+      const SK = require("../assets/web/skill/skills.json").skills[cast[0]];
+      if (SK && (SK.target || {}).enemy) W.guiBai(b.zone, { t: "chieu", ten: b.name, id: cast[0], lv: cast[1], x: x + (dir === 6 ? 55 : -55), y, px: x, py: y }, kn, true);
+    }
+    u.strikes = strikes;
     const kv = tk + "\u0001" + b.name, v = VT_NV.get(kv);
     if (v) VT_NV.set(kv, { ...v, x, y, at: t, n: (v.n | 0) + 1 });
   }
@@ -275,6 +285,27 @@ function uyThacKhoiPhuc(tk, a) {
   const tr = a.tr.slice(-MOC_GIU).map((m) => moc(m)), z = tr[tr.length - 1], t = Date.now();
   ben.set(tk, { ...a, tr, pt: [], at: t, _uyThac: { x: z[1], y: z[2], luc: t, hit: z[5] | 0 } });
 }
+function uyThacDat(tk, x, y, act, target, hit, skillId, skillLv) {
+  const b = ben.get(tk), u = b && b._uyThac; if (!u || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+  u.serverAuto = 1; u.x = x; u.y = y;
+  const t = Date.now(), dir = target && target.x < x ? 2 : 6;
+  const m = moc([t, x, y, dir, act, hit | 0, act === "attack" ? 3 : 1, act === "attack" ? 1 : 0, target ? target.x : x, target ? target.y : y, 1]);
+  b.tr.push(m); b.tr = b.tr.slice(-MOC_GIU); b.at = t;
+  const W = require("./ws"), kn = { ten: tk, zone: b.zone, chung: b.chung };
+  W.gomVt(kn, b.name, [m]);
+  if (W.coCu()) W.guiBai(b.zone, { t: "vt", ten: b.name, tr: [m] }, kn, true, (nh) => !nh.vtb);
+  if (act === "attack" && skillId) W.guiBai(b.zone, { t: "chieu", ten: b.name, id: skillId | 0, lv: skillLv | 0, x: Math.round(x), y: Math.round(y), px: target ? Math.round(target.x) : Math.round(x + 1), py: target ? Math.round(target.y) : Math.round(y) }, kn, true);
+  const kv = tk + "\u0001" + b.name, v = VT_NV.get(kv);
+  if (v) VT_NV.set(kv, { ...v, x, y, at: t, n: (v.n | 0) + 1 });
+  return true;
+}
+function capNhatTaiNguyen(tk, hp, mp) {
+  const b = ben.get(tk); if (!b) return false;
+  if (Number.isFinite(+hp)) b.hp = Math.max(0, Math.min(100, +hp));
+  if (Number.isFinite(+mp)) b.mp = Math.max(0, Math.min(100, +mp));
+  b.serverVitals = 1; b.at = Date.now(); return true;
+}
+function uyThacDangChay() { return [...ben].filter(([, b]) => !!(b._uyThac && b._uyThac.serverAuto)).map(([tk, b]) => [tk, b.zone]); }
 // Vị trí qua kênh tức thời (anh 01/11 khuya: "mọi người thao tác bị khựng, không tự nhiên như Võ Lâm VNG"): trước mốc của người khác chỉ tới qua
 // nhịp — chờ nhịp gửi của họ (0–0,5 giây) rồi chờ nhịp hỏi của mình (0–0,5 giây), tới lúc nhanh lúc chậm -> người khác đứng khựng rồi nhảy. Nay
 // trình duyệt gửi mốc vừa ghi { t: "vt", tr } -> nối vào mốc đang giữ như nhịp rồi chuyển ngay cho người cùng bãi { t: "vt", ten, tr } (ws.js
@@ -346,4 +377,4 @@ setInterval(() => { const t = Date.now(); for (const [k, v] of VT_NV) if (t - v.
 // mã bang của nhân vật đang chơi ở tài khoản tk (dựng ở nhịp của chính người đó — BH.nhan) | null — khu vực bang (khu-bang.js cungBan), O(1)
 function bangCua(tk) { const b = ben.get(tk); return b && b.bid != null ? b.bid : null; }
 
-module.exports = { nhip, chat, thongBao, thongBaoBai, thongBaoTk, thongBaoBang, thongBaoDoi, dangChoi, uyThacChap, uyThacKhoiPhuc, viTriNv, timTen, dsDangChoi, roi, bangCua };
+module.exports = { nhip, chat, thongBao, thongBaoBai, thongBaoTk, thongBaoBang, thongBaoDoi, dangChoi, uyThacChap, uyThacKhoiPhuc, uyThacDat, capNhatTaiNguyen, uyThacDangChay, viTriNv, timTen, dsDangChoi, roi, bangCua };
