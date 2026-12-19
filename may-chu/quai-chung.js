@@ -189,6 +189,17 @@ function fightState(tk, h, actor) {
     const hpPct = F.hp / Math.max(1, F.C.hpMax), mpPct = F.mp / Math.max(1, F.C.mpMax);
     F.C = next; F.hp = Math.min(next.hpMax, hpPct * next.hpMax); F.mp = Math.min(next.mpMax, mpPct * next.mpMax);
   }
+  // Recover a corrupted in-memory vital from the last server-published actor
+  // value instead of allowing NaN to serialize as null (which clients read as
+  // zero HP).
+  if (!Number.isFinite(F.hp)) {
+    const pct = Number.isFinite(+(actor || {}).hp) ? Math.max(0, Math.min(100, +actor.hp)) : 100;
+    F.hp = F.C.hpMax * pct / 100; F.dead = pct <= 0;
+  }
+  if (!Number.isFinite(F.mp)) {
+    const pct = Number.isFinite(+(actor || {}).mp) ? Math.max(0, Math.min(100, +actor.mp)) : 100;
+    F.mp = F.C.mpMax * pct / 100;
+  }
   F.h = h;
   return F;
 }
@@ -243,7 +254,10 @@ function quaiDanhNguoi(P, m, actor, t) {
   const chance = Math.max(HIT_MIN, Math.min(HIT_MAX, ar + F.C.def > 0 ? (ar * 100) / (ar + F.C.def) : 50));
   let dmg = 0;
   if (Math.random() * 100 < chance) {
-    const lo = m.dmg ? m.dmg[0] : MS.pool[S.min][L - 1], hi = m.dmg ? m.dmg[1] : MS.pool[S.max][L - 1];
+    const range = m.dmgRange;
+    const lo = range && Number.isFinite(+range[0]) ? +range[0] : MS.pool[S.min][L - 1];
+    const hi = range && Number.isFinite(+range[1]) ? +range[1] : MS.pool[S.max][L - 1];
+    if (!Number.isFinite(lo) || !Number.isFinite(hi)) return;
     const raw = Math.max(1, Math.floor(lo + Math.random() * Math.max(0, hi - lo + 1)));
     const resist = F.C.res[4] || 0, res = resist > 75 ? Math.min(95, 75 + Math.floor((resist - 75) / 10)) : resist;
     dmg = Math.max(1, Math.floor(raw * (100 - res) / 100));
@@ -384,7 +398,7 @@ function chiSoQuai(Z, tpl, lv, he, boss, ta) {
   if (!dmg[0] && !dmg[1] && S.dmg) { const v = Math.max(...Object.values(S.dmg).map((k) => MS.pool[k][L - 1])); dmg = [v, v]; }
   const multi = (B.satThuong ?? 1) * (T ? T.satThuong ?? 1 : 1) * (TA ? TA.st : 1) * (+((CFG.manh || {}).satThuong) || 1);
   return { ar: Math.max(1, MS.pool[S.ar][L - 1] * (B.chinhXac ?? 1) * (TA ? TA.ar : 1)),
-    dmg: dmg.map((v) => Math.max(1, Math.round(v * multi))),
+    dmgRange: dmg.map((v) => Math.max(1, Math.round(v * multi))),
     reach: (MOB_REACH[tpl] || 75) * MOB_SCALE,
     vision: (def.vis || 400) * MOB_SCALE, active: 700 * MOB_SCALE,
     run: (def.run || 7) * 18 * MOB_SCALE, walk: (def.run || 7) * 9 * MOB_SCALE,
