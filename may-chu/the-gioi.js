@@ -277,7 +277,7 @@ function monKhoe(h, u) {
 function dangChoi(tk) {
   const b = ben.get(tk); if (!b || Date.now() - b.at > BEN_MS) return null;
   const m = b.tr[b.tr.length - 1];
-  return { name: b.name, lvl: b.lvl, fac: b.fac, zone: b.zone, chung: b.chung ? 1 : 0, lead: b.lead || 1, x: m ? m[1] : 0, y: m ? m[2] : 0, hp: b.hp ?? 100, mp: b.mp ?? 100, o: b.oNv };
+  return { name: b.name, lvl: b.lvl, fac: b.fac, zone: b.zone, chung: b.chung ? 1 : 0, lead: b.lead || 1, x: m ? m[1] : 0, y: m ? m[2] : 0, hp: b.hp ?? 100, mp: b.mp ?? 100, vs: b.vs || [], bl: b.bl || [], o: b.oNv };
 }
 function uyThacChap(tk) {
   const b = ben.get(tk); if (!b || !b.tr.length) return null;
@@ -289,8 +289,9 @@ function uyThacKhoiPhuc(tk, a) {
   const tr = a.tr.slice(-MOC_GIU).map((m) => moc(m)), z = tr[tr.length - 1], t = Date.now();
   ben.set(tk, { ...a, tr, pt: [], at: t, _uyThac: { x: z[1], y: z[2], luc: t, hit: z[5] | 0 } });
 }
-function uyThacDat(tk, x, y, act, target, hit, skillId, skillLv) {
+function uyThacDat(tk, x, y, act, target, hit, skillId, skillLv, vs) {
   const b = ben.get(tk), u = b && b._uyThac; if (!u || !Number.isFinite(x) || !Number.isFinite(y)) return false;
+  if (Array.isArray(vs)) b.vs = vs.slice(0, 8).filter((v) => Array.isArray(v) && v[0] > 0 && v[1] > 0).map((v) => [v[0] | 0, v[1] | 0]);
   u.serverAuto = 1; u.x = x; u.y = y;
   const t = Date.now(), dir = target && target.x < x ? 2 : 6;
   const m = moc([t, x, y, dir, act, hit | 0, act === "attack" ? 3 : 1, act === "attack" ? 1 : 0, target ? target.x : x, target ? target.y : y, 1]);

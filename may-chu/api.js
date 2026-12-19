@@ -596,9 +596,16 @@ function nhip(res, tk, b, trang) {
       h.uyThac.chay = 1; h.uyThac.lan = Date.now(); h.uyThac.actor = TG.uyThacChap(tk.ten);
       // Lưu bộ kỹ năng đánh đã học cùng ảnh avatar để vòng nền tiếp tục phát
       // hiệu ứng chiêu cho người đang ở cùng bản đồ sau khi client rời game.
-      if (h.uyThac.actor) h.uyThac.actor.skills = Object.entries(h.skills || {}).map(([id, lv]) => [+id, lv | 0])
-        .filter(([id, lv]) => lv > 0 && SK.skills[id] && SK.skills[id].target && SK.skills[id].target.enemy && !SK.skills[id].aura)
-        .sort((a, b) => ((SK.skills[b[0]] || {}).req | 0) - ((SK.skills[a[0]] || {}).req | 0)).slice(0, 12);
+      if (h.uyThac.actor) {
+        h.uyThac.actor.skills = Object.entries(h.skills || {}).map(([id, lv]) => [+id, lv | 0])
+          .filter(([id, lv]) => lv > 0 && SK.skills[id] && SK.skills[id].target && SK.skills[id].target.enemy && !SK.skills[id].aura)
+          .sort((a, b) => ((SK.skills[b[0]] || {}).req | 0) - ((SK.skills[a[0]] || {}).req | 0)).slice(0, 12);
+        // Keep the configured left/right skill slots with the delegated avatar;
+        // server combat uses the left slot for auto attacks and the right slot
+        // for its active aura, just as the client does.
+        h.uyThac.actor.oChieu = { trai: (h.oChieu || {}).trai | 0, phai: (h.oChieu || {}).phai | 0 };
+        h.uyThac.actor.danh = { ...((h.auto || {}).danh || {}) };
+      }
       online.set(tk.ten, Date.now()); ghi = true;
     }
     { const nq = (ket.kq ? ket.kq.nBh | 0 : 0) + (qk ? qk.nBh | 0 : 0) + (ut ? ut.quai | 0 : 0); if (nq > 0) try { BH.quai(tk.ten, o, h.name, nq); } catch (e) { console.error("Bang hội — quái:", e.message); } } // bang hội đợt 2: 500 con = 10 giá trị, trần 80 / ngày chung ủy thác

@@ -72,6 +72,35 @@ function skillRange(h, id) {
   const a = k && k.skill_attackradius, row = a && a[Math.min(a.length, Math.max(1, learned)) - 1];
   return ((row && +row[0]) || (VCSK[id] && VCSK[id].radius) || (s && s.radius) || 75) * 0.75;
 }
+function uyThacSkills(h, actor) {
+  const O = h.oChieu || {}, D = (h.auto && h.auto.danh) || {}, learned = h.skills || {};
+  const weapon = ITEM[(h.equip || {}).Weapon && h.equip.Weapon.k];
+  const wk = !weapon ? -1 : weapon.t === 1 ? 100 + (weapon.p | 0) : (weapon.p | 0) === 6 ? -1 : weapon.p | 0;
+  const validAttack = (id) => {
+    id |= 0; const s = SKDB[id], vc = VCSK[id], lv = learned[id] | 0;
+    if (!id || !s || !vc || lv < 1 || s.aura || vc.style === 3 || !(s.target && s.target.enemy)) return 0;
+    if (s.eqt != null && s.eqt !== -2 && s.eqt !== wk) return 0;
+    return id;
+  };
+  // Match World.atkPlan: explicit Assistant attack first, otherwise the skill
+  // placed in the left hand; use the highest learned attack only as fallback.
+  const want = validAttack(D.chieu || O.trai);
+  const learnedAttack = Object.keys(learned).map((id) => validAttack(id)).filter(Boolean)
+    .sort((a, b) => (learned[b] | 0) - (learned[a] | 0) || a - b)[0];
+  const id = want || learnedAttack || 0, level = id ? learned[id] | 0 : 0;
+  // Right-hand aura (or an Assistant aura rotation) contributes its normal
+  // stat lines to server combat and is retained on the delegated actor.
+  const auraIds = [D.vong, ...(Array.isArray(D.xoay) ? D.xoay : []), O.phai].map((x) => x | 0);
+  const vs = [], addAura = (sid) => {
+    const s = SKDB[sid], lv = learned[sid] | 0;
+    if (sid && lv > 0 && s && s.aura && !(s.target && s.target.enemy) && !vs.some((x) => x[0] === sid)) vs.push([sid, lv]);
+  };
+  for (const sid of auraIds) addAura(sid);
+  if (!vs.length) for (const [sid, lv] of actor && Array.isArray(actor.vs) ? actor.vs : []) {
+    const s = SKDB[sid]; if (lv > 0 && s && s.aura && !(s.target && s.target.enemy)) vs.push([sid | 0, lv | 0]);
+  }
+  return { id, level, vs };
+}
 function heroCombat(h, actor) {
   const series = h.series | 0, sex = h.sex === "f" ? 1 : 0, start = h.start || CHR.start.find((x) => x.series === series && x.sex === sex) || CHR.start[0];
   const A = CHR.levelAdd[series] || CHR.levelAdd[0], attr = h.attr || {}, b = { str: 0, dex: 0, vit: 0, eng: 0, def: 0, life: 0, mana: 0, lifePct: 0, manaPct: 0, ar: 0, arPct: 0, dmgAdd: 0, dmgPct: 0, crit: 0, vsSeries: {}, enh: { fire: 0, light: 0, poison: 0 }, wdmg: null, elem: { fire: 0, cold: 0, light: 0, poison: 0 }, elemMagic: { fire: 0, cold: 0, light: 0, poison: 0, physics: 0 }, res: [0,0,0,0,0] };
@@ -427,7 +456,10 @@ function sinhServer(P, t) {
 }
 function capNhatViTriServer(P, t) {
   tickQuaiDoc(P, t);
-  const TG = require("./the-gioi.js"), actors = [...P.trong.keys()].map((tk) => { const a = TG.dangChoi(tk); return a && { ...a, tk }; }).filter((a) => a && a.zone === P.bai && a.hp > 0);
+  const TG = require("./the-gioi.js"), delegated = new Set(TG.uyThacDangChay().filter(([, z]) => z === P.bai).map(([tk]) => tk));
+  const actorIds = new Set([...P.trong.keys(), ...delegated]);
+  const actors = [...actorIds].map((tk) => { const a = TG.dangChoi(tk); return a && { ...a, tk }; })
+    .filter((a) => a && a.zone === P.bai && (a.hp > 0 || (delegated.has(a.tk) && (FIGHT.get(a.tk) || {}).hp > 0 && !(FIGHT.get(a.tk) || {}).dead)));
   if (!actors.length) return;
   const dt = Math.min(0.25, Math.max(0, (t - (P.aiLuc || t)) / 1000)); P.aiLuc = t;
   const q = [];
@@ -435,11 +467,17 @@ function capNhatViTriServer(P, t) {
     if (m.mau <= 0) continue;
     const oldTarget = m.muc || "";
     const home = m.home || (m.home = [m.x, m.y]), dh = Math.hypot(m.x - home[0], m.y - home[1]);
-    let a = actors.reduce((best, x) => !best || Math.hypot(x.x - m.x, x.y - m.y) < Math.hypot(best.x - m.x, best.y - m.y) ? x : best, null);
+    const closest = actors.reduce((best, x) => !best || Math.hypot(x.x - m.x, x.y - m.y) < Math.hypot(best.x - m.x, best.y - m.y) ? x : best, null);
+    const dClosest = closest ? Math.hypot(closest.x - m.x, closest.y - m.y) : Infinity;
+    let a = actors.find((x) => x.name === m.muc) || null;
     let d = a ? Math.hypot(a.x - m.x, a.y - m.y) : Infinity;
-    if (m.muc && (dh > m.active || !actors.some((x) => x.name === m.muc))) m.muc = "";
-    if (!m.muc && a && d < (m.vision || 400 * MOB_SCALE) && dh <= (m.active || 700 * MOB_SCALE)) m.muc = a.name;
-    a = actors.find((x) => x.name === m.muc) || null;
+    if (m.muc && (dh > m.active || !a)) { m.muc = ""; a = null; d = Infinity; }
+    // Both connected players and server-delegated avatars are real candidates.
+    // Re-evaluate the nearest candidate so an existing target cannot monopolize
+    // a monster after a delegated character enters its vision range.
+    if (closest && dClosest < (m.vision || 400 * MOB_SCALE) && dh <= (m.active || 700 * MOB_SCALE) && (!a || dClosest + 40 < d)) {
+      m.muc = closest.name; a = closest; d = dClosest;
+    }
     let target = "";
     if (m.muc && a) {
       d = Math.hypot(a.x - m.x, a.y - m.y);
@@ -723,6 +761,12 @@ function uyThacDanh(tk, h) {
   if (!TG.dangChoi(tk) && U.actor) TG.uyThacKhoiPhuc(tk, U.actor);
   const actor = TG.dangChoi(tk); if (!actor || actor.zone !== zone) return false;
   const P = phong(zone); P.trong.set(tk, h.name); P.song.set(tk, Date.now());
+  const selected = uyThacSkills(h, actor); actor.vs = selected.vs;
+  if (U.actor) {
+    U.actor.oChieu = { trai: (h.oChieu || {}).trai | 0, phai: (h.oChieu || {}).phai | 0 };
+    U.actor.danh = { ...((h.auto || {}).danh || {}) };
+    U.actor.vs = selected.vs.map((v) => [...v]);
+  }
   const F = fightState(tk, h, actor); tickFight(F, Date.now());
   if (F.dead || U.dead) {
     const last = actor.tr && actor.tr[actor.tr.length - 1];
@@ -738,29 +782,26 @@ function uyThacDanh(tk, h) {
   if (!m) m = mobs.sort((a, b) => Math.hypot(a.x - actor.x, a.y - actor.y) - Math.hypot(b.x - actor.x, b.y - actor.y))[0];
   // An active shared-map delegation is fully owned here, including when the
   // mob list is empty; never fall back to the legacy offline simulator.
-  if (!m) { AUTO.set(tk, s); TG.uyThacDat(tk, actor.x, actor.y, "stand", null, s.hit); return true; }
+  if (!m) { AUTO.set(tk, s); TG.uyThacDat(tk, actor.x, actor.y, "stand", null, s.hit, undefined, undefined, selected.vs); return true; }
   s.target = m.uid;
   const d = Math.hypot(m.x - actor.x, m.y - actor.y);
-  const learnedSkills = Object.entries(h.skills || {}).map(([sid, level]) => [sid | 0, level | 0])
-    .filter(([sid, level]) => sid > 0 && level > 0 && SKDB[sid] && SKDB[sid].target && SKDB[sid].target.enemy)
-    .sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-  const skill = learnedSkills.find(([sid, level]) => {
-    const sk = SKDB[sid]; if (!sk.cost || sk.cost.type !== 0) return true;
-    const lv = capSkill(h, sid, sk), costs = sk.lv && sk.lv.skill_cost_v, row = costs && costs[Math.min(costs.length, lv) - 1];
-    return F.mp >= (row ? +row[0] || 0 : +sk.cost.v || 0);
-  });
-  const id = skill ? skill[0] : 0, lv = skill ? skill[1] : 0;
+  let id = selected.id, lv = id ? selected.level : 0;
+  const chosen = id && SKDB[id];
+  if (chosen && chosen.cost && chosen.cost.type === 0) {
+    const costs = chosen.lv && chosen.lv.skill_cost_v, row = costs && costs[Math.min(costs.length, capSkill(h, id, chosen)) - 1];
+    if (F.mp < (row ? +row[0] || 0 : +chosen.cost.v || 0)) { id = 0; lv = 0; }
+  }
   const range = id ? skillRange(h, id) : 75;
   let x = actor.x, y = actor.y, act = "stand";
   if (d > range) { const step = Math.min(d - range + 8, 120 * dt); if (d > 0) { x += (m.x - x) / d * step; y += (m.y - y) / d * step; } act = "run"; }
   else if (t - (s.lastHit || 0) >= Math.max(500, ((VCSK[id] || {}).wait || 5) * 1000 / 18)) {
     act = "attack"; s.lastHit = t; s.hit++;
-    TG.uyThacDat(tk, x, y, act, { x: m.x, y: m.y }, s.hit, id, lv);
+    TG.uyThacDat(tk, x, y, act, { x: m.x, y: m.y }, s.hit, id, lv, selected.vs);
     danh(tk, zone, { s: 0, a: [[m.uid, id, lv, Math.round(x), Math.round(y)]] }, h);
     const got = nhanThuong(h, tk, tk + "|" + ((U.actor && U.actor.oNv) | 0), false);
     if (got) U.kq = { ...(U.kq || {}), quai: (U.kq && U.kq.quai || 0) + (got.n | 0), kn: (U.kq && U.kq.kn || 0) + (got.kn | 0), tien: (U.kq && U.kq.tien || 0) + (got.tien | 0) };
   }
-  if (act !== "attack") TG.uyThacDat(tk, x, y, act, { x: m.x, y: m.y }, s.hit);
+  if (act !== "attack") TG.uyThacDat(tk, x, y, act, { x: m.x, y: m.y }, s.hit, undefined, undefined, selected.vs);
   U.lan = t; AUTO.set(tk, s); return true;
 }
 const songKn = (kn) => { kn.qcLuc = Date.now(); };
