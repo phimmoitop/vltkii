@@ -663,7 +663,24 @@ function danh(tk, bai, tin, h) {
 }
 function capNhatNguon(tk, h, hp, mp) {
   const actor = require("./the-gioi.js").dangChoi(tk);
-  if (!actor || !BAI.has(actor.zone | 0)) return null;
+  if (!actor) return null;
+  // Shared-map combat owns HP/MP while inside a shared hunting zone. Outside
+  // those zones combat/rest is simulated by the normal client, so keep its
+  // latest vitals here; otherwise FIGHT retains the old low/dead value and
+  // the next shared-map visit starts with stale HP even after town recovery.
+  if (!BAI.has(actor.zone | 0)) {
+    const F = FIGHT.get(tk);
+    if (F && F.name === h.name) {
+      if (Number.isFinite(+hp)) {
+        const pct = Math.max(0, Math.min(100, +hp));
+        F.hp = F.C.hpMax * pct / 100;
+        F.dead = pct <= 0;
+      }
+      if (Number.isFinite(+mp)) F.mp = F.C.mpMax * Math.max(0, Math.min(100, +mp)) / 100;
+      F.h = h;
+    }
+    return null;
+  }
   const F = fightState(tk, h, actor);
   if (!F.initialized) {
     if (Number.isFinite(+hp)) F.hp = F.C.hpMax * Math.max(0, Math.min(100, +hp)) / 100;
