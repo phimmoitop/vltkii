@@ -39,6 +39,7 @@ const CB = DO.LUAT.canBang || {};
 // the browser. Shared mobs must never trust the browser's hpMax proposal.
 const MS = DO.mobStats;
 const MAPS = N.MAPS, FULL_MAPS = N.FULL || {};
+const MonsterManager = require("./MonsterManager.js");
 const MAP_META = { ...(MAPS.maps || {}), ...(FULL_MAPS.maps || {}) }, JMO_META = { ...(MAPS.jmo || {}), ...(FULL_MAPS.jmo || {}) };
 const MONSTER_DATA = require("../assets/data/monsters.json");
 const MONSTERS = MONSTER_DATA.mons || {}, MOB_REACH = MONSTER_DATA.reach || {};
@@ -432,18 +433,15 @@ function chiSoQuai(Z, tpl, lv, he, boss, ta) {
     atkGap: 5 * MOB_TICK, def, };
 }
 function sinhServer(P, t) {
-  if (!P.trong.size) return;
   const Z = N.ZONES.get(P.bai); if (!Z || !Array.isArray(Z.m) || !Z.m.length) return;
   if (Z.kind === "thuyền") return sinhThuyenServer(P, Z, t);
   const song = [...P.q.values()].filter((m) => m.mau > 0 && !m.sat).length;
   const can = Math.min(4, capP(P) - song); if (can <= 0) return;
-  const TG = require("./the-gioi.js"), actors = [...P.trong.keys()].map((tk) => TG.dangChoi(tk)).filter((a) => a && a.zone === P.bai);
-  if (!actors.length) return;
   const B = (CB.bai && CB.bai[P.bai]) || {}, range = B.capQuai || [Z.lo, Z.hi];
   for (let i = 0; i < can; i++) {
     const tpl = Z.m[Math.floor(Math.random() * Z.m.length)] | 0;
     const lv = Math.max(1, Math.round(range[0] + Math.random() * (range[1] - range[0]))), he = Math.floor(Math.random() * 5);
-    const spot = diemSinh(P, Z, actors, 200); if (!spot) continue;
+    const spot = MONSTER_MANAGER.point(P.bai, [...P.q.values()]); if (!spot) continue;
     const [x, y] = spot;
     const hp = hpQuai(Z, tpl, lv, he, false, false), st = chiSoQuai(Z, tpl, lv, he, false, false), uid = ++P.seq;
     const m = { uid, tpl, lv, he, mau: hp, mauMax: hp, x, y, home: [x, y], ...st,
@@ -456,8 +454,6 @@ function sinhThuyenServer(P, Z, t) {
   const PLD = require("./phong-lang-do.js"), L = PLD.lich(), elapsed = L.t, CF = PLD.CF;
   if (!L.chuyen || elapsed < CF.baoDanh || elapsed > CF.capBo) return;
   if (P.thuyenChuyen !== L.chuyen) { P.thuyenChuyen = L.chuyen; P.thuyTacSinh = 0; P.thuyLinhSinh = 0; }
-  const TG = require("./the-gioi.js"), actors = [...P.trong.keys()].map((tk) => TG.dangChoi(tk)).filter((a) => a && a.zone === P.bai);
-  if (!actors.length) return;
   let changed = false;
   const songThuong = [...P.q.values()].filter((m) => m.mau > 0 && !m.boss).length;
   const soDot = (CF.dotThuyTac || [CF.baoDanh]).filter((x) => elapsed >= x).length;
@@ -466,7 +462,7 @@ function sinhThuyenServer(P, Z, t) {
   const B = (CB.bai && CB.bai[P.bai]) || {}, range = B.capQuai || [Z.lo, Z.hi];
   const tao = (boss) => {
     const tpl = (boss ? Z.boss : Z.m[Math.floor(Math.random() * Z.m.length)]) | 0;
-    const spot = diemSinh(P, Z, actors, 150); if (!spot) return false;
+    const spot = MONSTER_MANAGER.point(P.bai, [...P.q.values()]); if (!spot) return false;
     const lv = Math.max(1, Math.round(range[0] + Math.random() * (range[1] - range[0]))), he = Math.floor(Math.random() * 5);
     const hp = hpQuai(Z, tpl, lv, he, boss, false), st = chiSoQuai(Z, tpl, lv, he, boss, false), uid = ++P.seq;
     const m = { uid, tpl, lv, he, mau: hp, mauMax: hp, x: spot[0], y: spot[1], home: [spot[0], spot[1]], ...st,
@@ -530,7 +526,7 @@ function capNhatViTriServer(P, t) {
     if (near.length) WS.guiTk(tk, { t: "qch", q: near, ts: t });
   }
 }
-// số quái bản riêng của bãi — như src/game/world.js: canBang.bai[mã].soQuai > canBang.soQuai > 65
+// số quái ban đầu của map — như src/game/world.js: canBang.bai[mã].soQuai > canBang.soQuai > 65
 const soGoc = (bai) => { const v = (CB.bai && CB.bai[bai] && CB.bai[bai].soQuai) ?? CB.soQuai; return v > 0 ? Math.round(v) : 65; };
 const ST_GIAY = +CFG.stGiay || 500000, XOA_MS = (+CFG.xoaSau || 60) * 1000, XAC_MS = 2500, GUI_MS = 100, NHAC_MS = 1000, SONG_MS = 10000, CHU_MS = 5000;
 const BO_MS = 30000; // qcBo: con bị đánh trong chừng này thì chưa bỏ
@@ -552,66 +548,8 @@ function phong(bai) {
   return P;
 }
 const capP = (P) => soGoc(P.bai) + Math.min(THEM_MAX, THEM * Math.max(0, P.trong.size - 1));
+const MONSTER_MANAGER = new MonsterManager({ zones: [...BAI].map((id) => N.ZONES.get(id)).filter(Boolean), maps: MAPS, fullMaps: FULL_MAPS });
 
-// Match GameMap.randomSpot(): choose cell centers from the largest walkable
-// component of the same JMO obstacle grid used by clients. This keeps server
-// spawns on playable ground instead of uniform coordinates inside walls.
-const DIEM_MAP = new Map();
-function diemDiDuoc(Z) {
-  if (DIEM_MAP.has(Z.id)) return DIEM_MAP.get(Z.id);
-  const M = MAP_META[Z.map], J = JMO_META[Z.jmo || (M && M.jmo)];
-  if (!M || !J || !J.obs || !J.gw || !J.gh) { DIEM_MAP.set(Z.id, null); return null; }
-  const { gw, gh, cw, ch } = J, n = gw * gh, bits = Buffer.from(J.obs, "base64"), free = new Uint8Array(n);
-  for (let i = 0; i < n; i++) free[i] = (bits[i >> 3] >> (i & 7) & 1) ? 0 : 1;
-  const comp = new Int32Array(n).fill(-1), sizes = [], q = new Int32Array(n);
-  for (let s = 0; s < n; s++) {
-    if (!free[s] || comp[s] >= 0) continue;
-    const c = sizes.length; let head = 0, tail = 0; q[tail++] = s; comp[s] = c;
-    while (head < tail) {
-      const i = q[head++], x = i % gw, y = (i / gw) | 0;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        if (!dx && !dy) continue;
-        const X = x + dx, Y = y + dy;
-        if (X < 0 || Y < 0 || X >= gw || Y >= gh) continue;
-        const v = Y * gw + X;
-        if (!free[v] || comp[v] >= 0) continue;
-        if (dx && dy && (!free[y * gw + X] || !free[Y * gw + x])) continue;
-        comp[v] = c; q[tail++] = v;
-      }
-    }
-    sizes.push(tail);
-  }
-  let keep = new Set([sizes.indexOf(Math.max(...sizes))]);
-  if (Array.isArray(M.giu) && M.giu.length) {
-    const wanted = new Set();
-    for (const [px, py] of M.giu) {
-      const cx = Math.floor(px / cw), cy = Math.floor(py / ch); let best = -1, bd = Infinity;
-      for (let dy = -24; dy <= 24; dy++) for (let dx = -12; dx <= 12; dx++) {
-        const x = cx + dx, y = cy + dy;
-        if (x < 0 || y < 0 || x >= gw || y >= gh) continue;
-        const i = y * gw + x, d = Math.hypot(dx * cw, dy * ch * 2);
-        if (free[i] && d < bd) { best = comp[i]; bd = d; }
-      }
-      if (best >= 0) wanted.add(best);
-    }
-    if (wanted.size) keep = wanted;
-  }
-  const cells = [];
-  for (let i = 0; i < n; i++) if (free[i] && keep.has(comp[i])) cells.push([((i % gw) + 0.5) * cw, (((i / gw) | 0) + 0.5) * ch]);
-  const out = cells.length ? { cells, w: M.w, h: M.h } : null;
-  DIEM_MAP.set(Z.id, out); return out;
-}
-const ldist = (ax, ay, bx, by) => Math.hypot(bx - ax, (by - ay) * 2);
-function diemSinh(P, Z, actors, minDist = 320) {
-  const D = diemDiDuoc(Z), M = MAP_META[Z.map];
-  for (let tries = 0; tries < 200; tries++) {
-    const pt = D ? D.cells[Math.floor(Math.random() * D.cells.length)] : [150 + Math.random() * Math.max(1, (M && M.w || 2688) - 300), 150 + Math.random() * Math.max(1, (M && M.h || 2688) - 300)];
-    if (actors.some((x) => ldist(pt[0], pt[1], x.x, x.y) < minDist)) continue;
-    if ([...P.q.values()].some((m) => m.mau > 0 && ldist(pt[0], pt[1], m.x, m.y) < 90)) continue;
-    return pt;
-  }
-  return null;
-}
 
 // chủ bãi: giữ người đang làm nếu còn trong bãi, tab hiện và còn báo sống; không thì người tab hiện đầu tiên, không có thì người đầu tiên
 function chonChu(P, t) {
@@ -636,6 +574,20 @@ function cuBdv(P, M, t) {
 }
 const mauCua = (m) => [m.uid, Math.max(0, Math.ceil(m.mau))];
 const dongQ = (m) => [m.uid, m.tpl, m.lv, m.he, m.mauMax, m.x, m.y, m.boss, m.ta, m.sat || 0]; // sat: số hiệu Boss Sát thủ chung
+// Khởi tạo một đàn cố định cho từng map ngay khi module server nạp. Manager
+// cấp tọa độ toàn map; không chờ người chơi vào gần rồi mới chọn điểm.
+for (const id of BAI) {
+  const Z = N.ZONES.get(id); if (!Z || !Array.isArray(Z.m) || !Z.m.length) continue;
+  const P = phong(id), B = (CB.bai && CB.bai[id]) || {}, range = B.capQuai || [Z.lo, Z.hi];
+  for (let i = 0; i < soGoc(id); i++) {
+    const spot = MONSTER_MANAGER.point(id, [...P.q.values()]); if (!spot) break;
+    const tpl = Z.m[i % Z.m.length] | 0, lv = Math.max(1, Math.round(range[0] + Math.random() * (range[1] - range[0]))), he = Math.floor(Math.random() * 5);
+    const hp = hpQuai(Z, tpl, lv, he, false, false), st = chiSoQuai(Z, tpl, lv, he, false, false), uid = ++P.seq;
+    const m = { uid, tpl, lv, he, mau: hp, mauMax: hp, x: spot[0], y: spot[1], home: [...spot], ...st, boss: 0, ta: 0, dmg: new Map(), sinhLuc: Date.now(), wander: 3000 + Math.random() * 5000 };
+    P.q.set(uid, m); P.vt.set(uid, [m.x, m.y, ""]);
+  }
+  P.doi = true;
+}
 // danh sách quái đổi (sinh: e.them = dòng q, dọn: e.bo = mã) -> bản mới + ghi nhật ký để gửi phần đổi
 function doiDs(P, e) {
   P.sv++; e.sv = P.sv; P.nk.push(e); P.doi = true;
@@ -643,11 +595,10 @@ function doiDs(P, e) {
 }
 // hd: chỉ các con đổi máu từ lượt trước (null: gửi đủ hp); qd: danh sách đổi từ bản tu { tu, a: [dòng q thêm], x: [mã bỏ] }
 function trangThai(P, tk, full, dan, hd, qd) {
-  const kn = WS.cua(tk), inView = (m) => { const v = P.vt.get(m.uid); return WS.trongTam(kn, v ? v[0] : m.x, v ? v[1] : m.y); };
-  const ids = new Set([...P.q.values()].filter(inView).map((m) => m.uid));
+  const ids = new Set([...P.q.values()].map((m) => m.uid));
   return { bai: P.bai, chu: P.trong.get(P.chu) || null, serverAi: 1, tv: [...P.trong.values()], cap: capP(P), sv: P.sv,
-    ...(hd ? { hd: hd.filter((r) => ids.has(r[0])) } : { hp: [...P.q.values()].filter(inView).map(mauCua) }), dan: dan.filter((r) => ids.has(r[0])), ack: P.ack.get(tk) || 0, gio: Date.now(), ...(qd ? { qd } : {}),
-    ...(full ? { q: [...P.q.values()].filter(inView).map(dongQ), vt: [...P.vt].filter(([u]) => ids.has(u)).map(([u, v]) => [u, ...v]) } : {}) };
+    ...(hd ? { hd: hd.filter((r) => ids.has(r[0])) } : { hp: [...P.q.values()].map(mauCua) }), dan: dan.filter((r) => ids.has(r[0])), ack: P.ack.get(tk) || 0, gio: Date.now(), ...(qd ? { qd } : {}),
+    ...(full ? { q: [...P.q.values()].map(dongQ), vt: [...P.vt].map(([u, v]) => [u, ...v]) } : {}) };
 }
 // gửi trạng thái cho cả bãi: người có bản danh sách mà nhật ký còn giữ đủ từ đó -> chỉ phần đổi (qd); người mới / bản quá cũ -> đủ danh sách
 function phat(P) {
@@ -700,7 +651,9 @@ setInterval(() => {
     capNhatViTriServer(P, t);
     for (const [u, m] of P.q) if (m.mau <= 0 && t - m.chet > XAC_MS) { P.q.delete(u); P.vt.delete(u); doiDs(P, { bo: u }); }
     satBai(P, t);
-    if (!P.trong.size) { if (!P.rong) P.rong = t; else if (t - P.rong > XOA_MS) PH.delete(bai); continue; }
+    // Keep this map's roster and living state even while it has no viewers.
+    // A later entrant must see the same server-owned population and positions.
+    if (!P.trong.size) { P.rong = P.rong || t; continue; }
     P.rong = 0;
     if ((P.doi && t - P.guiLuc >= GUI_MS) || t - P.guiLuc >= NHAC_MS) phat(P);
   }
