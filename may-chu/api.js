@@ -573,7 +573,7 @@ function nhip(res, tk, b, trang) {
     // đua ngựa (may-chu/dua-ngua.js nhip, O(1)): đứng ở đường đua 863 mà không còn lượt của mình (đã về đích / đã rời / lượt xong) -> lệnh về Ba Lăng dnDi { z, at } (≤ 1 lần / 5 giây)
     if (s) { let dn = null; try { dn = DN.nhip(tk.ten, o, h, s.zone); } catch (e) { console.error("Đua ngựa — nhịp:", e.message); } if (dn) ket.dnDi = dn; }
     // quái chung ở bãi train (may-chu/quai-chung.js): sát thương khi kênh tức thời chưa mở; thưởng các con đã chết mình có đánh (kèm chỗ rơi)
-    if (s) { const qp = QC.capNhatNguon(tk.ten, h, b.hp, b.mp); if (qp) ket.qcPlayer = qp; }
+    if (s) { const qp = QC.capNhatNguon(tk.ten, h, b.hp, b.mp, s.zone); if (qp) ket.qcPlayer = qp; }
     if (b.qcd && s) QC.danh(tk.ten, s.zone, b.qcd, h);
     QC.nvSat(tk.ten, (h.satThu && h.satThu.nv) | 0); // Boss Sát thủ chung (anh 03/11): bản chung có người đang nhận nhiệm vụ boss của bãi -> máy chủ sinh boss
     const qk = QC.nhanThuong(h, tk.ten, key, !!tk.admin);

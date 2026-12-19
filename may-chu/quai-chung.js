@@ -661,14 +661,15 @@ function danh(tk, bai, tin, h) {
     .map((r) => [r[0] | 0, Math.max(0, Math.min(30000, r[1] | 0)), Math.max(0, Math.min(30000, r[2] | 0))]);
   if (st.length) for (const a of P.trong.keys()) if (a !== tk) WS.guiTk(a, { t: "qct", st });
 }
-function capNhatNguon(tk, h, hp, mp) {
+function capNhatNguon(tk, h, hp, mp, zone) {
   const actor = require("./the-gioi.js").dangChoi(tk);
   if (!actor) return null;
+  const currentZone = Number.isFinite(+zone) ? (+zone | 0) : actor.zone | 0;
   // Shared-map combat owns HP/MP while inside a shared hunting zone. Outside
   // those zones combat/rest is simulated by the normal client, so keep its
   // latest vitals here; otherwise FIGHT retains the old low/dead value and
   // the next shared-map visit starts with stale HP even after town recovery.
-  if (!BAI.has(actor.zone | 0)) {
+  if (!BAI.has(currentZone)) {
     const F = FIGHT.get(tk);
     if (F && F.name === h.name) {
       if (Number.isFinite(+hp)) {
@@ -691,8 +692,9 @@ function capNhatNguon(tk, h, hp, mp) {
   // marked this character dead (the existing revive flow creates a new actor
   // pulse). Cap that transition to the normal revive percentage.
   if (F.dead && !(h.uyThac && h.uyThac.chay) && Number.isFinite(+hp) && +hp > 0) {
-    const revivePct = 10; // main.js REVIVE_HP = 0.1 (10% of maximum)
-    F.hp = F.C.hpMax * Math.min(revivePct, Math.max(1, +hp)) / 100;
+    // A positive vitals pulse after death is the new-map respawn state. The
+    // client now returns directly to town at full HP/MP, so accept that value.
+    F.hp = F.C.hpMax * Math.max(0, Math.min(100, +hp)) / 100;
     F.mp = F.C.mpMax * Math.max(0, Math.min(100, Number.isFinite(+mp) ? +mp : 0)) / 100;
     F.dead = false;
   }

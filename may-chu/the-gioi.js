@@ -144,7 +144,11 @@ function nhip(tk, b) {
     // bang hội (anh 14/11): nhãn "Tên bang(Chức)" + phe bang dựng 1 lần ở nhịp của chính người này (bang-hoi.js nhan — tra O(1)); lỗi bang không làm hỏng nhịp
     let bx = null; try { bx = BH().nhan(tk.ten, oNv, h); } catch (e) { console.error("Nhãn bang hội:", e.message); }
     const cc = ccDau(h, t); // vầng trăng Nhất Kỷ / Càn khôn (anh 16/11)
-    const vitals = cuCungNv && cuCungNv.serverVitals ? { hp: cuCungNv.hp, mp: cuCungNv.mp, serverVitals: 1 } : {};
+    // Server-owned combat vitals are valid only in the same map/instance.
+    // On a map transition, accept the character's current pulse so a stale
+    // shared-map HP value cannot overwrite town recovery or the new spawn.
+    const samePlace = cuCungNv && cuCungNv.zone === s.zone && !!cuCungNv.chung === !!s.chung;
+    const vitals = samePlace && cuCungNv.serverVitals ? { hp: cuCungNv.hp, mp: cuCungNv.mp, serverVitals: 1 } : {};
     ben.set(tk.ten, { ...s, ...vitals, tr, pt, name: h.name, sex: h.sex === "f" ? "f" : "m", series: h.series, fac: h.fac, lvl: h.lvl || s.lvl, lead: h.leadLv || 1, at: t, oNv, ...(tk.admin ? { qt: 1 } : {}), ...(cc ? { cc } : {}), ...(bx ? { bh: bx.bh, bhp: bx.bhp, bid: bx.id, bhc: bx.cv } : {}) }); // qt: tài khoản quản trị (tên vàng kim + vòng sáng — world.js QT_MAU / QT_VONG); bid: mã bang — khu vực bang chỉ thấy người cùng bang (khu-bang.js cungBan)
     // chỗ đứng theo nhân vật (viTriNv): mốc MỚI NHẤT của chính nhịp này; n tăng mỗi nhịp — npc-gan.js đếm nhịp sau lời gọi để xác nhận cờ đỏ (soát 13/11)
     { const kv = tk.ten + "\u0001" + h.name, cv = VT_NV.get(kv), z = s.tr[s.tr.length - 1] || (cung ? tr[tr.length - 1] : null);
