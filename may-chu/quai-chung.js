@@ -217,20 +217,20 @@ function uongServer(tk, h, ds) {
 }
 function tuUongUyThac(F, tk) {
   const h = F.h, rows = (h.auto && h.auto.thuoc) || [];
-  for (const r of rows) {
-    if (!r || !r.on || !["hp", "mp"].includes(r.loai)) continue;
-    const k = r.loai, max = F.C[k + "Max"], cur = F[k];
-    if (cur * 100 >= max * Math.max(1, +r.pct || 0)) continue;
+  for (const row of rows) {
+    if (!row || !row.on || !["hp", "mp"].includes(row.loai)) continue;
+    const k = row.loai, max = F.C[k + "Max"], cur = F[k];
+    if (cur * 100 >= max * Math.max(1, +row.pct || 0)) continue;
     const found = (h.bag || []).find((it) => {
       const p = it && POTIONS[it.k];
-      return it && (it.n | 0) > 0 && p && p[k] && (!r.k || it.k === r.k);
+      return it && (it.n | 0) > 0 && p && p[k] && (!row.k || it.k === row.k);
     }) || (h.bag || []).find((it) => it && (it.n | 0) > 0 && POTIONS[it.k] && POTIONS[it.k][k]);
     if (!found) continue;
     const p = POTIONS[found.k]; DO.uong(h, [[found.u, 1]]);
     F.pot[k] = { v: +p[k][0] || 0, n: +p[k][1] || 0, t: 0 };
     tickFight(F, Date.now());
-    const r = taiNguyen(tk, h);
-    if (r) { require("./the-gioi.js").capNhatTaiNguyen(tk, r.hp, r.mp); WS.guiTk(tk, { t: "qcp", ...r }); }
+    const resource = taiNguyen(tk, h);
+    if (resource) { require("./the-gioi.js").capNhatTaiNguyen(tk, resource.hp, resource.mp); WS.guiTk(tk, { t: "qcp", ...resource }); }
   }
 }
 function quaiDanhNguoi(P, m, actor, t) {
