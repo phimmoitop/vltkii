@@ -477,6 +477,10 @@ function nhip(res, tk, b, trang) {
   // nhật ký vào / rời game: 1 lần mỗi lượt chơi của nhân vật (tab ẩn nhịp thưa vẫn là 1 lượt)
   if (h && b.s && trongGame.get(tk.ten) !== h.name) {
     trongGame.set(tk.ten, h.name);
+    // Đồng bộ túi, trang bị và rương ngay khi vào game. Các lần cập nhật đồ
+    // sau đó cũng gửi `tui`, nhưng nếu không có sự kiện đồ thì client sẽ giữ
+    // bản khởi tạo cũ cho tới lần mua / nhặt / nhận đồ tiếp theo.
+    ket.tui = tuiCua(h);
     NK.ghi("choi", tk.ten, h.name, `Vào game — ${DO.tenBai(b.s.zone) || `bản đồ ${b.s.zone | 0}`}`); GD.roi(tk.ten);
   }
   if (b.s === null) BM.khoaTrang(tk.ten, trang); // thoát game (về màn chọn nhân vật / đóng trang): khóa an toàn của trang này khóa lại (rà soát 10/11)

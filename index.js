@@ -57,6 +57,9 @@ const ITEM_SLOT = { 0: "Weapon", 1: "Weapon", 2: "Cloth", 3: "Ring1", 4: "Neckla
 const ATTRS = require("./assets/data/attr.json").attrs || [];
 const ATTR_ID = new Map(ATTRS.map((a) => [a.key, a.id]));
 const ATTR_KEY = new Map(ATTRS.map((a) => [String(a.id), a.key]));
+// Mỗi tài khoản chỉ có một nhân vật; chọn nhân vật hiện có, không gắn dữ liệu
+// vật phẩm với một vị trí ô cụ thể trong mảng tương thích nv.
+const nhanVatCua = (account) => Array.isArray(account && account.nv) ? account.nv.find(Boolean) || null : null;
 
 function parseSkillCell(value, username, column, withMastery = false) {
   if (value == null || value === "") return withMastery ? { skills: {}, mastery: {} } : {};
@@ -409,7 +412,7 @@ function itemRowsFromAccounts(accounts, aggregateStacks = false) {
 
 function vatPhamRowsFromAccounts(accounts) {
   return accounts.map((account) => {
-    const counts = {}, h = Array.isArray(account.nv) ? account.nv[0] : null;
+    const counts = {}, h = nhanVatCua(account);
     const add = (list, location) => {
       for (const it of list || []) {
         if (!it) continue;
@@ -440,7 +443,7 @@ function restoreVatPham(accounts, rows, { replaceLegacy = false } = {}) {
   const byUid = new Map(accounts.map((a) => [String(a.id || a.ten), a]));
   const seen = new Set(); let restored = 0;
   for (const row of rows || []) {
-    const uid = String(row.uid || ""), account = byUid.get(uid), h = account && account.nv && account.nv[0];
+    const uid = String(row.uid || ""), account = byUid.get(uid), h = nhanVatCua(account);
     if (!account) throw new Error(`VatPham: không tìm thấy tài khoản cho uid ${uid || "(trống)"}`);
     if (seen.has(uid)) throw new Error(`VatPham bị trùng uid: ${uid}`);
     seen.add(uid);
@@ -479,7 +482,7 @@ function restoreTrangBi(accounts, rows) {
   const seen = new Set();
   let restored = 0;
   for (const row of rows || []) {
-    const id = Number(row.id), uid = String(row.uid || ""), stt = Number(row.stt), account = byUid.get(uid), h = account && account.nv && account.nv[0];
+    const id = Number(row.id), uid = String(row.uid || ""), stt = Number(row.stt), account = byUid.get(uid), h = nhanVatCua(account);
     if (stt === 0) continue;
     if (!h) throw new Error(`TrangBi ${row.id}: không tìm thấy nhân vật cho uid ${uid || "(trống)"}`);
     if (!Number.isSafeInteger(id) || id < 1 || seen.has(id)) throw new Error(`TrangBi có id không hợp lệ hoặc bị trùng: ${row.id}`);
@@ -537,7 +540,7 @@ function restoreTrangBi(accounts, rows) {
 
 function accountsFromRam(accounts) {
   return accounts.map((account) => {
-    const h = Array.isArray(account.nv) ? account.nv[0] : null;
+    const h = nhanVatCua(account);
     const skill = skillCells(h && h.skills, h && h.luyen);
     return {
       id: account.id || account.ten,
