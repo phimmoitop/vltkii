@@ -8,8 +8,8 @@
 //   - bossdeath.lua: người hạ đầu lĩnh +150000 kinh nghiệm (thuongDauLinh). fld_death.lua: chết trên thuyền -> lên bờ Bắc luôn.
 //   - 中原北区\风陵渡\npc\south_boatman_head.lua (Thuyền phu bờ Nam: báo danh / đã chạy / chưa tới giờ), north_boatman_head.lua (bờ Bắc về
 //     bờ Nam 200 lượng — mở lại Thổ Địa Phù).
-// Bản mình: quái từng người tự sinh (như bãi luyện công — chung quái để giai đoạn sau), nên trên thuyền mỗi người đánh 30 Thủy tặc + 3 đầu
-// lĩnh của mình; máy chủ chỉ nhận ≤ thuyTac con thường + số đầu lĩnh đã xuất hiện, trong lúc thuyền chạy. Bờ Bắc (bãi 3360) chỉ vào được khi
+// Quái trên từng tuyến thuyền dùng chung theo map (may-chu/quai-chung.js) và được sinh theo lịch ở đây; giới hạn giết / thưởng vẫn tính riêng
+// từng nhân vật. Bờ Bắc (bãi 3360) chỉ vào được khi
 // máy chủ ghi đã cập bờ; kinh nghiệm × bacKinhNghiem (do.js motCon). Số trong cau-hinh.json phongLangDo; tọa độ assets/data/phong-lang-do.json
 // (cong-cu/dung-phong-lang-do.mjs).
 // h.pld (máy chủ giữ): trên thuyền { chuyen (lúc mở báo danh, ms), ben 1–3, giet, dl (đầu lĩnh đã hạ), luc } · bờ Bắc { bac: 1, ben, luc }

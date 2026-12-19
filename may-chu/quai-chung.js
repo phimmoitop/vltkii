@@ -1,13 +1,9 @@
 // Quái chung ở bãi train (anh 02/11: "quay lại cái bãi quái đánh chung đi, anh muốn làm" -> "em làm thử bãi Lâm Du Quan đi, anh check thử"): cùng
-// bãi thì mọi người thấy chung 1 đàn quái ở cùng chỗ, ai cũng đánh được, chết là mất với mọi người. Dựng theo quái chung Vượt Ải tổ đội
-// (vuot-ai.js phòng, src/game/vadoi.js): máy chủ giữ danh sách quái + máu + chết + thưởng; máy "chủ bãi" (1 người trong bãi, tab không ẩn
-// trước) sinh quái (gửi mẫu / cấp / hệ / máu / chỗ — máy chủ cấp mã), chọn mục tiêu từng con, báo vị trí 5 lần / giây; máy khác vẽ theo; chỉ máy
-// của người bị đánh trừ máu người đó (src/game/quaichung.js). Bãi bật: cau-hinh.json quaiChung.bai — bỏ bãi khỏi danh sách + khởi động lại máy
-// chủ là về quái riêng như cũ.
-//   Anh 03/11 ("mỗi dãy cấp 1-10, 10-20 … gồm 2 loại bản đồ: quái riêng và quái chung, bãi quái chung tăng thêm 10% ngân lượng và exp"): bãi chính
-//   mỗi dãy cấp (quaiChung.bai — 20 bãi) có 2 bản trên cùng bản đồ: bản quái riêng như mọi bãi + bản quái chung. Người chơi chọn bản lúc đi Xa phu
-//   / Trợ Thủ (đội viên theo bản của đội trưởng) -> trình duyệt báo { t: "vao", zone, chung: 1 } (ws.js kn.chung); chỉ người bản chung vào phòng
-//   này, mỗi bản chỉ thấy người cùng bản (the-gioi.js, ws.js guiBai). Kinh nghiệm + tiền quái chung × quaiChung.thuong (do.js gietQuai).
+// cùng map thấy cùng đàn quái ở cùng vị trí, cùng máu và cùng trạng thái chết. Máy chủ tự sinh, chọn điểm từ lưới đi được của client, điều khiển AI
+// và tính sát thương / thưởng; client chỉ dựng hình trạng thái máy chủ gửi và gửi ý định đánh. Bãi bật: cau-hinh.json quaiChung.bai.
+//   Mọi bãi luyện công chính/phụ có quái được liệt kê trong quaiChung.bai. Các client cùng map dùng chung một đàn quái, HP và trạng thái đánh;
+//   trình duyệt báo { t: "vao", zone, chung: 1 } (ws.js kn.chung), còn the-gioi.js / ws.js lọc người cùng map và cùng bản. Kinh nghiệm + tiền
+//   quái chung × quaiChung.thuong (do.js gietQuai).
 //   Số quái: 1 người = số quái bản riêng của bãi (canBang), mỗi người thêm soQuai[0] con, thêm tối đa soQuai[1] (65 -> 75 -> 85 -> 95).
 //   Máu gửi gọn (anh 03/11 — đỡ tốn mạng điện thoại): mỗi lượt chỉ con đổi máu (hd), mỗi NHAC_MS / lúc đổi danh sách mới gửi đủ (hp).
 //   Thưởng mỗi con: người gây nhiều sát thương nhất nhận trọn như giết quái riêng (kinh nghiệm, tiền, đồ rơi — riêng người đó thấy / nhặt, chia
@@ -42,6 +38,8 @@ const CB = DO.LUAT.canBang || {};
 // Mob stats are loaded by do.js from the same authoritative data files used by
 // the browser. Shared mobs must never trust the browser's hpMax proposal.
 const MS = DO.mobStats;
+const MAPS = N.MAPS, FULL_MAPS = N.FULL || {};
+const MAP_META = { ...(MAPS.maps || {}), ...(FULL_MAPS.maps || {}) }, JMO_META = { ...(MAPS.jmo || {}), ...(FULL_MAPS.jmo || {}) };
 const MONSTER_DATA = require("../assets/data/monsters.json");
 const MONSTERS = MONSTER_DATA.mons || {}, MOB_REACH = MONSTER_DATA.reach || {};
 const MOB_SCALE = 0.75, MOB_TICK = 1000 / 18;
@@ -436,23 +434,49 @@ function chiSoQuai(Z, tpl, lv, he, boss, ta) {
 function sinhServer(P, t) {
   if (!P.trong.size) return;
   const Z = N.ZONES.get(P.bai); if (!Z || !Array.isArray(Z.m) || !Z.m.length) return;
+  if (Z.kind === "thuyền") return sinhThuyenServer(P, Z, t);
   const song = [...P.q.values()].filter((m) => m.mau > 0 && !m.sat).length;
   const can = Math.min(4, capP(P) - song); if (can <= 0) return;
   const TG = require("./the-gioi.js"), actors = [...P.trong.keys()].map((tk) => TG.dangChoi(tk)).filter((a) => a && a.zone === P.bai);
   if (!actors.length) return;
   const B = (CB.bai && CB.bai[P.bai]) || {}, range = B.capQuai || [Z.lo, Z.hi];
   for (let i = 0; i < can; i++) {
-    const a = actors[Math.floor(Math.random() * actors.length)], tpl = Z.m[Math.floor(Math.random() * Z.m.length)] | 0;
+    const tpl = Z.m[Math.floor(Math.random() * Z.m.length)] | 0;
     const lv = Math.max(1, Math.round(range[0] + Math.random() * (range[1] - range[0]))), he = Math.floor(Math.random() * 5);
-    let x, y, tries = 0;
-    do { x = Math.round(a.x + (Math.random() * 2 - 1) * 420); y = Math.round(a.y + (Math.random() * 2 - 1) * 280); tries++; }
-    while (tries < 20 && [...P.q.values()].some((m) => m.mau > 0 && Math.hypot(m.x - x, m.y - y) < 90));
+    const spot = diemSinh(P, Z, actors, 200); if (!spot) continue;
+    const [x, y] = spot;
     const hp = hpQuai(Z, tpl, lv, he, false, false), st = chiSoQuai(Z, tpl, lv, he, false, false), uid = ++P.seq;
     const m = { uid, tpl, lv, he, mau: hp, mauMax: hp, x, y, home: [x, y], ...st,
       boss: 0, ta: 0, dmg: new Map(), sinhLuc: t, wander: 3000 + Math.random() * 5000 };
     P.q.set(uid, m); P.hpDoi.add(uid); doiDs(P, { them: dongQ(m) });
   }
   P.doi = true;
+}
+function sinhThuyenServer(P, Z, t) {
+  const PLD = require("./phong-lang-do.js"), L = PLD.lich(), elapsed = L.t, CF = PLD.CF;
+  if (!L.chuyen || elapsed < CF.baoDanh || elapsed > CF.capBo) return;
+  if (P.thuyenChuyen !== L.chuyen) { P.thuyenChuyen = L.chuyen; P.thuyTacSinh = 0; P.thuyLinhSinh = 0; }
+  const TG = require("./the-gioi.js"), actors = [...P.trong.keys()].map((tk) => TG.dangChoi(tk)).filter((a) => a && a.zone === P.bai);
+  if (!actors.length) return;
+  let changed = false;
+  const songThuong = [...P.q.values()].filter((m) => m.mau > 0 && !m.boss).length;
+  const soDot = (CF.dotThuyTac || [CF.baoDanh]).filter((x) => elapsed >= x).length;
+  const muonSinh = soDot * (CF.thuyTac | 0), conTrong = Math.max(0, (CF.songToiDa | 0) - songThuong);
+  const them = Math.min(Math.max(0, muonSinh - (P.thuyTacSinh | 0)), conTrong);
+  const B = (CB.bai && CB.bai[P.bai]) || {}, range = B.capQuai || [Z.lo, Z.hi];
+  const tao = (boss) => {
+    const tpl = (boss ? Z.boss : Z.m[Math.floor(Math.random() * Z.m.length)]) | 0;
+    const spot = diemSinh(P, Z, actors, 150); if (!spot) return false;
+    const lv = Math.max(1, Math.round(range[0] + Math.random() * (range[1] - range[0]))), he = Math.floor(Math.random() * 5);
+    const hp = hpQuai(Z, tpl, lv, he, boss, false), st = chiSoQuai(Z, tpl, lv, he, boss, false), uid = ++P.seq;
+    const m = { uid, tpl, lv, he, mau: hp, mauMax: hp, x: spot[0], y: spot[1], home: [spot[0], spot[1]], ...st,
+      boss: boss ? 1 : 0, ta: 0, dmg: new Map(), sinhLuc: t, wander: 3000 + Math.random() * 5000 };
+    P.q.set(uid, m); P.hpDoi.add(uid); doiDs(P, { them: dongQ(m) }); changed = true; return true;
+  };
+  for (let i = 0; i < them; i++) { if (!tao(false)) break; P.thuyTacSinh = (P.thuyTacSinh | 0) + 1; }
+  const bossDen = (CF.dauLinh || []).filter((x) => elapsed >= x).length;
+  for (let i = P.thuyLinhSinh | 0; i < bossDen; i++) { if (!tao(true)) break; P.thuyLinhSinh = i + 1; }
+  if (changed) P.doi = true;
 }
 function capNhatViTriServer(P, t) {
   tickQuaiDoc(P, t);
@@ -528,6 +552,67 @@ function phong(bai) {
   return P;
 }
 const capP = (P) => soGoc(P.bai) + Math.min(THEM_MAX, THEM * Math.max(0, P.trong.size - 1));
+
+// Match GameMap.randomSpot(): choose cell centers from the largest walkable
+// component of the same JMO obstacle grid used by clients. This keeps server
+// spawns on playable ground instead of uniform coordinates inside walls.
+const DIEM_MAP = new Map();
+function diemDiDuoc(Z) {
+  if (DIEM_MAP.has(Z.id)) return DIEM_MAP.get(Z.id);
+  const M = MAP_META[Z.map], J = JMO_META[Z.jmo || (M && M.jmo)];
+  if (!M || !J || !J.obs || !J.gw || !J.gh) { DIEM_MAP.set(Z.id, null); return null; }
+  const { gw, gh, cw, ch } = J, n = gw * gh, bits = Buffer.from(J.obs, "base64"), free = new Uint8Array(n);
+  for (let i = 0; i < n; i++) free[i] = (bits[i >> 3] >> (i & 7) & 1) ? 0 : 1;
+  const comp = new Int32Array(n).fill(-1), sizes = [], q = new Int32Array(n);
+  for (let s = 0; s < n; s++) {
+    if (!free[s] || comp[s] >= 0) continue;
+    const c = sizes.length; let head = 0, tail = 0; q[tail++] = s; comp[s] = c;
+    while (head < tail) {
+      const i = q[head++], x = i % gw, y = (i / gw) | 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        if (!dx && !dy) continue;
+        const X = x + dx, Y = y + dy;
+        if (X < 0 || Y < 0 || X >= gw || Y >= gh) continue;
+        const v = Y * gw + X;
+        if (!free[v] || comp[v] >= 0) continue;
+        if (dx && dy && (!free[y * gw + X] || !free[Y * gw + x])) continue;
+        comp[v] = c; q[tail++] = v;
+      }
+    }
+    sizes.push(tail);
+  }
+  let keep = new Set([sizes.indexOf(Math.max(...sizes))]);
+  if (Array.isArray(M.giu) && M.giu.length) {
+    const wanted = new Set();
+    for (const [px, py] of M.giu) {
+      const cx = Math.floor(px / cw), cy = Math.floor(py / ch); let best = -1, bd = Infinity;
+      for (let dy = -24; dy <= 24; dy++) for (let dx = -12; dx <= 12; dx++) {
+        const x = cx + dx, y = cy + dy;
+        if (x < 0 || y < 0 || x >= gw || y >= gh) continue;
+        const i = y * gw + x, d = Math.hypot(dx * cw, dy * ch * 2);
+        if (free[i] && d < bd) { best = comp[i]; bd = d; }
+      }
+      if (best >= 0) wanted.add(best);
+    }
+    if (wanted.size) keep = wanted;
+  }
+  const cells = [];
+  for (let i = 0; i < n; i++) if (free[i] && keep.has(comp[i])) cells.push([((i % gw) + 0.5) * cw, (((i / gw) | 0) + 0.5) * ch]);
+  const out = cells.length ? { cells, w: M.w, h: M.h } : null;
+  DIEM_MAP.set(Z.id, out); return out;
+}
+const ldist = (ax, ay, bx, by) => Math.hypot(bx - ax, (by - ay) * 2);
+function diemSinh(P, Z, actors, minDist = 320) {
+  const D = diemDiDuoc(Z), M = MAP_META[Z.map];
+  for (let tries = 0; tries < 200; tries++) {
+    const pt = D ? D.cells[Math.floor(Math.random() * D.cells.length)] : [150 + Math.random() * Math.max(1, (M && M.w || 2688) - 300), 150 + Math.random() * Math.max(1, (M && M.h || 2688) - 300)];
+    if (actors.some((x) => ldist(pt[0], pt[1], x.x, x.y) < minDist)) continue;
+    if ([...P.q.values()].some((m) => m.mau > 0 && ldist(pt[0], pt[1], m.x, m.y) < 90)) continue;
+    return pt;
+  }
+  return null;
+}
+
 // chủ bãi: giữ người đang làm nếu còn trong bãi, tab hiện và còn báo sống; không thì người tab hiện đầu tiên, không có thì người đầu tiên
 function chonChu(P, t) {
   const duoc = (a) => !(P.cu && P.cu.has(a)); // trang có bản đồ bãi cũ không làm chủ bãi (cuBdv)
